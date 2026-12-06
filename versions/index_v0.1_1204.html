@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Agent 课程作业交付包</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --accent: #1f5fa8;
+      --accent-soft: #eef4fb;
+      --tag: #f2f4f7;
+      --tag-text: #475467;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 48px 20px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 60ch;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .notice {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin: 22px 0 26px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .notice strong { color: var(--text); font-weight: 600; }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    ol.links {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    ol.links li { margin: 0; }
+
+    a.item {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 15px 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    a.item:hover {
+      border-color: #b9cce3;
+      box-shadow: 0 4px 14px rgba(31, 95, 168, 0.08);
+      transform: translateY(-1px);
+    }
+
+    a.item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .num {
+      flex: 0 0 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .body { min-width: 0; flex: 1; }
+
+    .name {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .desc {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tag {
+      flex: 0 0 auto;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--tag);
+      color: var(--tag-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #eef0f3;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 32px 14px 48px; }
+      a.item { padding: 13px 14px; gap: 12px; }
+      .tag { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="eyebrow">MEM 课程 · AI Agent 作业</p>
+      <h1>AI Agent 课程作业交付包</h1>
+      <p class="lead">需求、伦理、调研、答辩、测试、原型与 MVP 的交付材料导航。全部使用相对路径，可整体拷贝或上传仓库。</p>
+    </header>
+
+    <p class="notice">
+      <span aria-hidden="true">💡</span>
+      <span><strong>双击本页即可使用。</strong>Markdown 文件会以纯文本形式在浏览器中打开；若浏览器提示下载，可用 VS Code 或 Typora 打开。<code>06-MVP/</code> 是本地服务，需按内部 README 用 Python 启动，不能像静态页面一样直接双击运行。</span>
+    </p>
+
+    <p class="section-title">交付内容</p>
+    <ol class="links">
+      <li>
+        <a class="item" href="README.md">
+          <span class="num">01</span>
+          <span class="body">
+            <span class="name">README.md</span>
+            <span class="desc">项目简介、目录说明、本地打开方式与 MVP 启动方法</span>
+          </span>
+          <span class="tag">说明</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="01-需求确认清单.md">
+          <span class="num">02</span>
+          <span class="body">
+            <span class="name">01-需求确认清单.md</span>
+            <span class="desc">需求基线、功能范围与验收标准</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="02-伦理合规自查清单.md">
+          <span class="num">03</span>
+          <span class="body">
+            <span class="name">02-伦理合规自查清单.md</span>
+            <span class="desc">AI 伦理、隐私与合规自查记录</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="03-文献调研记录.md">
+          <span class="num">04</span>
+          <span class="body">
+            <span class="name">03-文献调研记录.md</span>
+            <span class="desc">文献检索与工具调研台账</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="04-答辩汇报提纲.md">
+          <span class="num">05</span>
+          <span class="body">
+            <span class="name">04-答辩汇报提纲.md</span>
+            <span class="desc">答辩 PPT 大纲与讲稿</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="05-测试与三权分立验证清单.md">
+          <span class="num">06</span>
+          <span class="body">
+            <span class="name">05-测试与三权分立验证清单.md</span>
+            <span class="desc">测试计划、三权分立权责与验收清单</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="PRD.md">
+          <span class="num">07</span>
+          <span class="body">
+            <span class="name">PRD.md</span>
+            <span class="desc">产品需求文档：功能、边界、验收流程</span>
+          </span>
+          <span class="tag">文档</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="prototype.html">
+          <span class="num">08</span>
+          <span class="body">
+            <span class="name">prototype.html</span>
+            <span class="desc">单文件静态交互原型，可直接双击打开</span>
+          </span>
+          <span class="tag">原型</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="CHANGELOG.md">
+          <span class="num">09</span>
+          <span class="body">
+            <span class="name">CHANGELOG.md</span>
+            <span class="desc">当前版本对照表与历次变更记录</span>
+          </span>
+          <span class="tag">台账</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="dialog.md">
+          <span class="num">10</span>
+          <span class="body">
+            <span class="name">dialog.md</span>
+            <span class="desc">项目决策台账：输入、选型、发布与验收</span>
+          </span>
+          <span class="tag">台账</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="06-MVP/">
+          <span class="num">11</span>
+          <span class="body">
+            <span class="name">06-MVP/</span>
+            <span class="desc">MVP 源码、内部 README 与依赖说明；启动：<code>python3 06-MVP/app.py</code></span>
+          </span>
+          <span class="tag">应用</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="tests/">
+          <span class="num">12</span>
+          <span class="body">
+            <span class="name">tests/</span>
+            <span class="desc">测试报告目录（tests/report.md）</span>
+          </span>
+          <span class="tag">目录</span>
+        </a>
+      </li>
+      <li>
+        <a class="item" href="versions/">
+          <span class="num">13</span>
+          <span class="body">
+            <span class="name">versions/</span>
+            <span class="desc">历史版本快照目录，用于回溯与回滚</span>
+          </span>
+          <span class="tag">目录</span>
+        </a>
+      </li>
+    </ol>
+
+    <footer>
+      本地交付包 · 全部链接为相对路径 · 最后整理：2026-12-03
+    </footer>
+  </div>
+</body>
+</html>

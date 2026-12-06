@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文献缺口挖掘助手 · MVP v0.2</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/m34.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">文</span>
+        <span class="brand-copy">
+          <span class="brand-name">文献缺口挖掘助手</span>
+          <span class="brand-version">MVP v0.2 · 四维标注与覆盖矩阵</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill is-pending" id="healthBadge">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="healthText">正在检查本地服务</span>
+        </span>
+        <label class="project-switch" for="projectSwitch">
+          <span>当前项目</span>
+          <select id="projectSwitch" aria-label="切换项目">
+            <option value="">尚未选择项目</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" id="newProjectButton" type="button">新建项目</button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="side-label">工作流</div>
+      <nav class="steps" aria-label="主流程">
+        <button class="step is-active" type="button" data-view="topic" aria-current="step">
+          <span class="step-no">01</span>
+          <span class="step-text"><strong>研究主题</strong><small>项目与问题</small></span>
+        </button>
+        <button class="step" type="button" data-view="literature">
+          <span class="step-no">02</span>
+          <span class="step-text"><strong>文献库</strong><small>导入与管理 RIS</small></span>
+        </button>
+        <button class="step" type="button" data-view="analysis">
+          <span class="step-no">03</span>
+          <span class="step-text"><strong>四维分析</strong><small>标注与覆盖矩阵</small></span>
+        </button>
+        <button class="step" type="button" data-view="report">
+          <span class="step-no">04</span>
+          <span class="step-text"><strong>选题报告</strong><small>后续里程碑 M5</small></span>
+        </button>
+      </nav>
+
+      <div class="side-card">
+        <div class="side-card-label">当前项目</div>
+        <div class="side-topic" id="sideProjectName">尚未打开项目</div>
+        <div class="side-meta">
+          <span id="sideTopic">创建或打开一个项目开始。</span>
+          <span id="sidePaperCount">0 篇文献</span>
+          <span id="sideUpdated">—</span>
+        </div>
+      </div>
+
+      <div class="side-foot">
+        <button class="side-utility" type="button" id="settingsNavButton">LLM 与隐私设置</button>
+        <span class="side-note">本地优先 · 文献内容仅在同意后外发</span>
+        <span class="side-note">PDF、候选缺口、报告与 WOS 尚未接入</span>
+      </div>
+    </aside>
+
+    <main class="main" id="mainContent">
+      <section class="page" data-page="topic">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 01 · 研究主题</div>
+            <h1 class="page-title">建立你的分析项目</h1>
+            <p class="page-desc">先把研究主题和研究问题写清楚。项目与主题保存在本机 SQLite，重启后可继续打开。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="topicNewProjectButton" type="button">新建项目</button>
+          </div>
+        </div>
+
+        <div class="card empty-state" id="topicEmpty">
+          <div class="empty-illustration" aria-hidden="true">01</div>
+          <strong>还没有项目</strong>
+          <p>创建项目后，就能导入 RIS 文献、检索筛选，并在分析页进行四维标注与覆盖统计。</p>
+          <button class="btn btn-primary" id="emptyNewProjectButton" type="button">创建第一个项目</button>
+        </div>
+
+        <div class="topic-grid" id="topicContent" hidden>
+          <form class="card project-form" id="projectForm">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">项目设置</div>
+                <h2>主题与研究问题</h2>
+              </div>
+              <span class="save-state" id="projectSaveState">已保存</span>
+            </div>
+
+            <label class="field">
+              <span>项目名称</span>
+              <input id="projectNameInput" name="name" type="text" maxlength="120" required autocomplete="off" placeholder="例如：生成式 AI 与研究生写作">
+            </label>
+            <label class="field">
+              <span>研究主题</span>
+              <input id="projectTopicInput" name="topic" type="text" maxlength="500" required autocomplete="off" placeholder="例如：生成式 AI 在研究生学术写作支持中的应用">
+            </label>
+            <label class="field">
+              <span>研究问题 <em>可选</em></span>
+              <textarea id="projectQuestionInput" name="research_question" rows="4" maxlength="2000" placeholder="例如：生成式 AI 反馈在哪些写作环节最有效，现有研究缺少哪些证据？"></textarea>
+            </label>
+            <div class="form-error" id="projectFormError" role="alert" hidden></div>
+            <div class="form-actions">
+              <span class="muted-note">字段会写入本地项目记录，不会上传到外部服务。</span>
+              <button class="btn btn-primary" id="saveProjectButton" type="submit">保存主题</button>
+            </div>
+          </form>
+
+          <aside class="info-panel">
+            <div class="info-kicker">当前里程碑 M3 / M4</div>
+            <h2>AI 建议必须能被证据核验</h2>
+            <p>v0.2 已接入可控 LLM 配置、隐私同意、四维标注、证据校验与覆盖矩阵。</p>
+            <ul class="clean-list">
+              <li>Stub 仅用于开发自测，明确标注，不冒充真实 AI</li>
+              <li>每个 AI 标签须绑定 RIS 标题/摘要/关键词证据</li>
+              <li>证据无法核验时标低置信，不展示为已证实</li>
+              <li>用户可人工校正，旧标签进入修订历史</li>
+            </ul>
+            <div class="info-foot">候选缺口、报告导出、PDF 解析与 WOS 仍未实现；本页不伪造分析结果。</div>
+          </aside>
+        </div>
+
+        <section class="saved-projects" id="savedProjectsSection" hidden>
+          <div class="section-head">
+            <div>
+              <h2>已保存项目</h2>
+              <p>点击打开，继续编辑主题或管理文献。</p>
+            </div>
+            <span class="section-count" id="projectCountLabel">0 个项目</span>
+          </div>
+          <div class="project-list" id="projectList"></div>
+        </section>
+      </section>
+
+      <section class="page" data-page="literature" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 02 · 文献库</div>
+            <h1 class="page-title">导入与管理 RIS</h1>
+            <p class="page-desc">上传本地 RIS，系统解析题录字段、合并重复记录并标记缺摘要文献。解析失败会逐文件提示。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" id="refreshLibraryButton" type="button">刷新文献库</button>
+            <button class="btn btn-primary" id="uploadRisButton" type="button">上传 RIS</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat stat-blue">
+            <div class="stat-label">文献总数</div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-sub">当前项目</div>
+          </div>
+          <div class="stat stat-amber">
+            <div class="stat-label">缺摘要</div>
+            <div class="stat-value" id="statMissing">0</div>
+            <div class="stat-sub">后续分析须降低置信度</div>
+          </div>
+          <div class="stat stat-green">
+            <div class="stat-label">含 DOI</div>
+            <div class="stat-value" id="statDoi">0</div>
+            <div class="stat-sub">用于优先去重</div>
+          </div>
+          <div class="stat stat-gray">
+            <div class="stat-label">当前结果</div>
+            <div class="stat-value" id="statFiltered">0</div>
+            <div class="stat-sub">受搜索与筛选影响</div>
+          </div>
+        </div>
+
+        <div class="card upload-card">
+          <div class="dropzone" id="risDropzone" role="button" tabindex="0" aria-label="选择或拖入 RIS 文件上传">
+            <div class="drop-icon" aria-hidden="true">RIS</div>
+            <div class="drop-copy">
+              <strong>拖入 RIS 文件，或点击选择</strong>
+              <span>支持多文件与多记录；单文件不超过 10 MB，单次最多 20 个文件。</span>
+            </div>
+            <span class="btn btn-secondary btn-sm">选择文件</span>
+          </div>
+          <input id="risInput" type="file" accept=".pdf" multiple hidden>
+          <div class="upload-meta">
+            <span>编码：UTF-8 优先，兼容 GBK / GB18030</span>
+            <span>字段：TI/T1、AU/A1、PY/Y1、JO/JF/T2、AB、KW、DO、ER</span>
+          </div>
+          <div class="upload-status" id="uploadStatus" role="status" hidden></div>
+          <div class="import-summary" id="importSummary" hidden></div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <div class="filter-row">
+              <label class="search">
+                <span aria-hidden="true">搜索</span>
+                <input id="librarySearch" type="search" maxlength="300" placeholder="标题、作者、期刊、摘要、关键词、DOI" autocomplete="off">
+              </label>
+              <select id="libraryFilter" aria-label="筛选文献">
+                <option value="all">全部文献</option>
+                <option value="missing_abstract">仅缺摘要</option>
+                <option value="with_doi">仅有 DOI</option>
+              </select>
+            </div>
+            <span class="table-count" id="libraryCount">共 0 篇</span>
+          </div>
+
+          <div class="table-scroll" id="paperTableWrap" hidden>
+            <table class="table" id="paperTable">
+              <thead>
+                <tr>
+                  <th>文献</th>
+                  <th>年份</th>
+                  <th>关键词</th>
+                  <th>摘要</th>
+                  <th>DOI</th>
+                  <th class="right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="paperTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty" id="libraryEmpty">
+            <strong>文献库为空</strong>
+            <p>上传 RIS 文件后，解析结果会出现在这里。</p>
+          </div>
+        </div>
+
+        <p class="page-footnote">四维抽取与覆盖矩阵在「四维分析」页；PDF 解析、候选缺口和报告导出不在本里程碑内。</p>
+      </section>
+
+      <section class="page" data-page="analysis" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 03 · 四维标注与覆盖矩阵</div>
+            <h1 class="page-title">四维标注与覆盖矩阵</h1>
+            <p class="page-desc">对 RIS 文献抽取方法、对象、场景、数据标签；每个 AI 标签必须绑定原文证据。用户可校正，矩阵按规则统计。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" id="m34SettingsButton" type="button">LLM 设置</button>
+            <button class="btn btn-secondary" id="m34RefreshButton" type="button">刷新</button>
+          </div>
+        </div>
+
+        <div class="m34-mode-banner" id="m34ModeBanner">
+          <span class="m34-mode-dot" id="m34ModeDot" aria-hidden="true"></span>
+          <div class="m34-mode-copy">
+            <strong id="m34ModeTitle">正在读取 LLM 设置</strong>
+            <span id="m34ModeDetail">请稍候。</span>
+          </div>
+          <span class="m34-mode-badge" id="m34ModeBadge">未配置</span>
+          <span class="m34-mode-project" id="analysisProjectName">尚未打开项目</span>
+        </div>
+
+        <div class="m34-metric-grid">
+          <div class="m34-metric">
+            <div class="stat-label">文献总数</div>
+            <div class="stat-value" id="analysisPaperCount">0</div>
+            <div class="stat-sub"><span id="analysisMissingCount">0</span> 篇缺摘要</div>
+          </div>
+          <div class="m34-metric">
+            <div class="stat-label">已标注</div>
+            <div class="stat-value" id="m34StatAnalyzed">0</div>
+            <div class="stat-sub" id="m34StatAnalyzedSub">尚未分析</div>
+          </div>
+          <div class="m34-metric">
+            <div class="stat-label">低置信</div>
+            <div class="stat-value" id="m34StatLow">0</div>
+            <div class="stat-sub">证据缺失或词表外标签</div>
+          </div>
+          <div class="m34-metric">
+            <div class="stat-label">当前切片空缺</div>
+            <div class="stat-value" id="m34StatGaps">0</div>
+            <div class="stat-sub">方法 × 对象组合为 0 篇</div>
+          </div>
+        </div>
+
+        <div class="card m34-run-card">
+          <div class="m34-run-main">
+            <div class="card-kicker">抽取运行</div>
+            <strong id="m34RunStatus">尚未运行四维抽取</strong>
+            <span id="m34RunMeta">选择设置后分析待标注文献。</span>
+          </div>
+          <div class="actions m34-run-actions">
+            <button class="btn btn-primary" id="m34AnalyzePendingButton" type="button">分析待标注文献</button>
+            <button class="btn btn-secondary" id="m34AnalyzeAllButton" type="button">重新分析全部</button>
+          </div>
+          <div class="m34-analysis-message" id="m34AnalysisMessage" role="status" hidden></div>
+        </div>
+
+        <div class="card m34-matrix-card">
+          <div class="m34-card-head">
+            <div>
+              <div class="card-kicker">规则统计 · 非 AI 判定</div>
+              <h2>覆盖矩阵</h2>
+              <p>行为研究方法，列为研究对象；场景与数据筛选来自同一批标签。</p>
+            </div>
+            <div class="m34-matrix-filters">
+              <label>场景
+                <select id="m34ScenarioFilter" aria-label="场景切片">
+                  <option value="">全部场景</option>
+                </select>
+              </label>
+              <label>数据
+                <select id="m34DataFilter" aria-label="数据切片">
+                  <option value="">全部数据</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="m34-matrix-state" id="m34MatrixState">正在读取覆盖矩阵…</div>
+          <div class="m34-matrix-scroll" id="m34MatrixScroll" hidden>
+            <div class="m34-matrix" id="m34Matrix"></div>
+          </div>
+          <div class="m34-heat-legend">
+            <span><i class="m34-legend-gap"></i> 0 篇 / 空缺</span>
+            <span><i class="m34-legend-low"></i> 1–2 篇</span>
+            <span><i class="m34-legend-high"></i> 3 篇以上</span>
+            <span id="m34MatrixSummary"></span>
+          </div>
+          <div class="m34-gap-block">
+            <div class="m34-gap-head">
+              <strong id="m34GapSummary">空缺组合 0 个</strong>
+              <span>空缺仅为覆盖统计，不构成研究缺口结论；候选缺口在 M5 处理。</span>
+            </div>
+            <div class="m34-gap-list" id="m34GapList"></div>
+          </div>
+        </div>
+
+        <div class="card m34-annotation-card">
+          <div class="m34-card-head">
+            <div>
+              <div class="card-kicker">用户校正入口</div>
+              <h2>文献四维标注</h2>
+              <p>受控词表选择；人工修改会解绑原 AI 证据，并把旧标签写入修订历史。</p>
+            </div>
+            <span class="m34-count" id="m34AnnotationCount">0 篇已标注</span>
+          </div>
+          <div class="m34-empty" id="m34AnnotationEmpty">
+            <strong>尚无四维标注</strong>
+            <p>先执行 Stub 自测或配置真实 LLM，再分析文献。</p>
+          </div>
+          <div class="table-scroll" id="m34AnnotationWrap" hidden>
+            <table class="table m34-annotation-table">
+              <thead>
+                <tr>
+                  <th>文献</th>
+                  <th>方法</th>
+                  <th>对象</th>
+                  <th>场景</th>
+                  <th>数据</th>
+                  <th>状态</th>
+                  <th class="right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="m34AnnotationBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="page-footnote">M4 只做四维标注、证据核验与覆盖统计；不生成候选研究缺口、不代写、不声称 0 篇组合就是有价值选题。</p>
+      </section>
+
+      <section class="page" data-page="report" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 04 · 选题报告</div>
+            <h1 class="page-title">选题报告</h1>
+            <p class="page-desc">报告将汇总研究问题、候选缺口、证据、置信度与人工复核状态；本版本尚未实现导出。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" disabled>导出 Markdown（未接入）</button>
+          </div>
+        </div>
+
+        <div class="placeholder-grid">
+          <div class="card placeholder-card">
+            <span class="milestone-chip">后续里程碑 · M5</span>
+            <h2>报告尚未接入</h2>
+            <p>没有真实缺口与证据之前，不生成“报告预览”，避免演示内容被误认为分析结论。下一里程碑的交付顺序是：</p>
+            <ol class="planned-list">
+              <li><strong>缺口清单与详情</strong><span>类型、维度组合、覆盖统计、证据字段、置信度、复核状态</span></li>
+              <li><strong>报告预览</strong><span>研究问题、候选缺口、证据摘录与建议</span></li>
+              <li><strong>Markdown 导出</strong><span>包含工具版本、模型/提示词版本、生成时间与人工复核状态</span></li>
+              <li><strong>打印 / PDF</strong><span>通过浏览器打印路径生成，不伪造分析内容</span></li>
+            </ol>
+            <div class="callout">
+              <strong>不代写：</strong>报告只做缺口定位、证据汇总与选题辅助，不生成论文正文、开题报告成稿或文献综述成稿。
+            </div>
+          </div>
+
+          <aside class="card readiness-card">
+            <div class="card-kicker">当前项目</div>
+            <h2 id="reportProjectName">尚未打开项目</h2>
+            <div class="readiness-row"><span>已入库文献</span><strong id="reportPaperCount">0</strong></div>
+            <div class="readiness-row"><span>候选缺口</span><strong class="text-muted">未生成</strong></div>
+            <div class="readiness-row"><span>人工复核</span><strong class="text-muted">未开始</strong></div>
+            <div class="readiness-row"><span>导出状态</span><strong class="text-muted">未接入</strong></div>
+            <div class="readiness-note">本页不提供模拟报告或假下载按钮。</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page" data-page="settings" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">SETTINGS · M3</div>
+            <h1 class="page-title">LLM 与隐私设置</h1>
+            <p class="page-desc">配置 OpenAI-compatible 模型、预算与脱敏；真实调用前必须记录隐私同意。Stub 模式只做本地开发自测。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" id="m34BackToProjectButton">返回项目</button>
+          </div>
+        </div>
+
+        <div class="m34-settings-grid">
+          <form class="card m34-settings-form" id="llmConfigForm">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">模型连接</div>
+                <h2>Provider 与请求限制</h2>
+              </div>
+              <span class="m34-config-mode" id="m34ConfigMode">读取中</span>
+            </div>
+
+            <label class="field">
+              <span>Provider</span>
+              <select id="m34Provider" name="provider">
+                <option value="stub">Stub（本地确定性开发模式，不是真实 AI）</option>
+                <option value="openai_compatible">OpenAI-compatible API</option>
+              </select>
+            </label>
+            <div class="m34-stub-note" id="m34StubNotice">
+              Stub 模式不发送任何文献内容、不调用外部模型；所有结果都会标注“Stub，不是真实 AI”。
+            </div>
+
+            <div class="m34-form-grid">
+              <label class="field m34-span-2">
+                <span>Base URL</span>
+                <input id="m34BaseUrl" type="url" maxlength="500" placeholder="https://api.openai.com/v1" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>模型名称</span>
+                <input id="m34Model" type="text" maxlength="120" placeholder="例如 gpt-4o-mini" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>超时（秒）</span>
+                <input id="m34Timeout" type="number" min="5" max="300" step="1" value="60">
+              </label>
+            </div>
+            <p class="m34-field-note">Base URL 应包含版本路径（如 <code>https://api.openai.com/v1</code>）。远程地址必须使用 HTTPS；HTTP 仅允许 localhost/127.0.0.1，避免 Key 明文传输。</p>
+
+            <div class="m34-key-row">
+              <label class="field m34-key-field">
+                <span>API Key</span>
+                <input id="m34ApiKey" type="password" maxlength="2048" autocomplete="new-password" placeholder="留空则不修改；已保存 Key 不回显">
+              </label>
+              <div class="m34-key-actions">
+                <span class="m34-key-status" id="m34KeyStatus">尚未保存</span>
+                <button class="btn btn-secondary btn-sm" id="m34ClearKeyButton" type="button">清除 Key</button>
+              </div>
+            </div>
+            <p class="m34-field-note">Key 单独保存在本机 <code>llm_secrets.json</code>，权限 0600；不进入 SQLite、审计日志或项目数据。标准库不提供静态加密。</p>
+
+            <div class="m34-form-grid">
+              <label class="field">
+                <span>单次输出 Token 上限</span>
+                <input id="m34MaxOutput" type="number" min="64" max="4096" step="1" value="800">
+              </label>
+              <label class="field">
+                <span>单次分析文献上限</span>
+                <input id="m34MaxPapers" type="number" min="1" max="50" step="1" value="10">
+              </label>
+              <label class="field">
+                <span>月度预算（USD，0=不限制）</span>
+                <input id="m34Budget" type="number" min="0" max="100000" step="0.01" value="0">
+              </label>
+              <label class="field">
+                <span>本月审计估算</span>
+                <div class="m34-readonly" id="m34MonthlySpend">$0.0000</div>
+              </label>
+              <label class="field">
+                <span>输入单价（USD / 百万 Token）</span>
+                <input id="m34InputPrice" type="number" min="0" max="100000" step="0.0001" value="0">
+              </label>
+              <label class="field">
+                <span>输出单价（USD / 百万 Token）</span>
+                <input id="m34OutputPrice" type="number" min="0" max="100000" step="0.0001" value="0">
+              </label>
+            </div>
+            <p class="m34-field-note">费用仅在 API 返回 usage 且填写单价时估算；未填单价时无法强制货币预算，单次文献上限仍然生效。</p>
+
+            <div class="m34-check-row">
+              <label class="m34-check">
+                <input id="m34RedactAuthors" type="checkbox" checked>
+                <span>发送前省略作者</span>
+              </label>
+              <label class="m34-check">
+                <input id="m34RedactJournal" type="checkbox" checked>
+                <span>发送前省略期刊</span>
+              </label>
+            </div>
+            <p class="m34-field-note">当前 RIS 解析没有机构字段，因此不会发送机构；DOI、文件名和数据库路径始终不发送。</p>
+
+            <div class="form-error" id="m34ConfigError" role="alert" hidden></div>
+            <div class="m34-settings-actions">
+              <span class="m34-config-status" id="m34ConfigStatus" role="status"></span>
+              <div class="actions">
+                <button class="btn btn-secondary" id="m34TestConnectionButton" type="button">测试连接</button>
+                <button class="btn btn-primary" id="m34SaveConfigButton" type="submit">保存设置</button>
+              </div>
+            </div>
+          </form>
+
+          <aside class="m34-settings-side">
+            <div class="card m34-privacy-card">
+              <div class="card-kicker">隐私同意</div>
+              <h2>真实调用前的门槛</h2>
+              <span class="m34-consent-state" id="m34PrivacyStatus">尚未同意</span>
+              <p id="m34PrivacySummary">请先阅读发送范围、用途与第三方留存说明。</p>
+              <div class="m34-side-actions">
+                <button class="btn btn-secondary btn-sm" id="m34PrivacyDetailsButton" type="button">查看发送范围</button>
+                <button class="btn btn-primary btn-sm" id="m34AcceptConsentButton" type="button">同意并记录</button>
+                <button class="btn btn-danger-ghost btn-sm" id="m34RevokeConsentButton" type="button">撤销同意</button>
+              </div>
+            </div>
+
+            <div class="card m34-security-card">
+              <div class="card-kicker">Key 安全边界</div>
+              <ul class="clean-list m34-dark-list">
+                <li>文件权限 0600，目录权限 0700</li>
+                <li>API 不回显 Key，日志不记录 Key</li>
+                <li>服务只监听 127.0.0.1</li>
+                <li>标准库无静态加密，需依赖本机磁盘与账户保护</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        <section class="card m34-audit-card">
+          <div class="m34-card-head">
+            <div>
+              <div class="card-kicker">可追溯性</div>
+              <h2>LLM 审计日志</h2>
+              <p>记录操作、模型、提示词版本、时间、Token/估算费用、成功/失败与输入输出摘要；不记录 Key 或完整文献正文。</p>
+            </div>
+            <div class="actions">
+              <span class="m34-count" id="m34AuditCount">0 条</span>
+              <button class="btn btn-danger-ghost btn-sm" id="m34ClearAuditButton" type="button">清除日志</button>
+            </div>
+          </div>
+          <div class="table-scroll" id="m34AuditWrap" hidden>
+            <table class="table m34-audit-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>操作 / 模式</th>
+                  <th>模型 / 提示词版本</th>
+                  <th>Token / 估算费用</th>
+                  <th>结果</th>
+                  <th>摘要</th>
+                </tr>
+              </thead>
+              <tbody id="m34AuditBody"></tbody>
+            </table>
+          </div>
+          <div class="m34-empty" id="m34AuditEmpty"><strong>暂无审计记录</strong><p>连接测试或分析后会在此出现。</p></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="projectDialog" aria-labelledby="projectDialogTitle">
+    <form class="dialog-form" id="newProjectForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">新建项目</div>
+          <h2 class="dialog-title" id="projectDialogTitle">建立本地分析项目</h2>
+          <p class="dialog-sub">项目名称和研究主题会保存在本机 SQLite。</p>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog="projectDialog" aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <label class="field">
+          <span>项目名称</span>
+          <input id="newProjectName" type="text" maxlength="120" required autocomplete="off" placeholder="例如：开题文献综述">
+        </label>
+        <label class="field">
+          <span>研究主题</span>
+          <input id="newProjectTopic" type="text" maxlength="500" required autocomplete="off" placeholder="例如：生成式 AI 在研究生学术写作支持中的应用">
+        </label>
+        <label class="field">
+          <span>研究问题 <em>可选</em></span>
+          <textarea id="newProjectQuestion" rows="4" maxlength="2000" placeholder="描述你希望文献分析回答的问题"></textarea>
+        </label>
+        <div class="form-error" id="newProjectError" role="alert" hidden></div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-secondary" type="button" data-close-dialog="projectDialog">取消</button>
+        <button class="btn btn-primary" id="newProjectSubmit" type="submit">创建并打开</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="paperDialog" aria-labelledby="paperDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">文献预览</div>
+        <h2 class="dialog-title" id="paperDialogTitle">RIS 记录</h2>
+        <p class="dialog-sub" id="paperDialogSub">本地解析结果</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog="paperDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body" id="paperDialogBody"></div>
+    <div class="dialog-foot">
+      <button class="btn btn-danger-ghost" id="deletePaperButton" type="button">删除文献</button>
+      <button class="btn btn-secondary" type="button" data-close-dialog="paperDialog">关闭</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="privacyDialog" aria-labelledby="m34PrivacyDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">隐私与数据发送</div>
+        <h2 class="dialog-title" id="m34PrivacyDialogTitle">真实 LLM 调用同意</h2>
+        <p class="dialog-sub">政策版本 <span id="m34PrivacyPolicyVersion">m3-v1</span> · 可随时撤销</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog="privacyDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <div id="m34PrivacyDialogBody" class="m34-privacy-details">
+        <div class="dialog-loading">正在读取发送范围…</div>
+      </div>
+      <label class="m34-consent-check">
+        <input id="m34ConsentCheckbox" type="checkbox">
+        <span>我已阅读用途、发送字段、第三方留存说明与脱敏设置，并同意在真实分析时发送这些字段。</span>
+      </label>
+      <div class="form-error" id="m34ConsentError" role="alert" hidden></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-close-dialog="privacyDialog">暂不同意</button>
+      <button class="btn btn-primary" id="m34ConsentAcceptButton" type="button" disabled>同意并记录</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="cellDialog" aria-labelledby="m34CellTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">覆盖单元格</div>
+        <h2 class="dialog-title" id="m34CellTitle">方法 × 对象</h2>
+        <p class="dialog-sub" id="m34CellSub">规则统计与证据</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog="cellDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body" id="m34CellBody"></div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-close-dialog="cellDialog">关闭</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="evidenceDialog" aria-labelledby="m34EvidenceTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">RIS 字段证据</div>
+        <h2 class="dialog-title" id="m34EvidenceTitle">文献证据</h2>
+        <p class="dialog-sub" id="m34EvidenceSub">证据只能来自标题、摘要或关键词</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog="evidenceDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body" id="m34EvidenceBody"></div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-close-dialog="evidenceDialog">关闭</button>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/m34.js" defer></script>
+</body>
+</html>

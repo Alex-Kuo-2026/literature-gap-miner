@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文献缺口挖掘助手 · MVP v0.1</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">文</span>
+        <span class="brand-copy">
+          <span class="brand-name">文献缺口挖掘助手</span>
+          <span class="brand-version">MVP v0.1 · 本地骨架</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill is-pending" id="healthBadge">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="healthText">正在检查本地服务</span>
+        </span>
+        <label class="project-switch" for="projectSwitch">
+          <span>当前项目</span>
+          <select id="projectSwitch" aria-label="切换项目">
+            <option value="">尚未选择项目</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" id="newProjectButton" type="button">新建项目</button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="side-label">工作流</div>
+      <nav class="steps" aria-label="主流程">
+        <button class="step is-active" type="button" data-view="topic" aria-current="step">
+          <span class="step-no">01</span>
+          <span class="step-text"><strong>研究主题</strong><small>项目与问题</small></span>
+        </button>
+        <button class="step" type="button" data-view="literature">
+          <span class="step-no">02</span>
+          <span class="step-text"><strong>文献库</strong><small>导入与管理 RIS</small></span>
+        </button>
+        <button class="step" type="button" data-view="analysis">
+          <span class="step-no">03</span>
+          <span class="step-text"><strong>缺口分析</strong><small>后续里程碑</small></span>
+        </button>
+        <button class="step" type="button" data-view="report">
+          <span class="step-no">04</span>
+          <span class="step-text"><strong>选题报告</strong><small>后续里程碑</small></span>
+        </button>
+      </nav>
+
+      <div class="side-card">
+        <div class="side-card-label">当前项目</div>
+        <div class="side-topic" id="sideProjectName">尚未打开项目</div>
+        <div class="side-meta">
+          <span id="sideTopic">创建或打开一个项目开始。</span>
+          <span id="sidePaperCount">0 篇文献</span>
+          <span id="sideUpdated">—</span>
+        </div>
+      </div>
+
+      <div class="side-foot">
+        <span class="side-note">本地优先 · 数据仅保存在本机</span>
+        <span class="side-note">AI、PDF、WOS、报告尚未接入</span>
+      </div>
+    </aside>
+
+    <main class="main" id="mainContent">
+      <section class="page" data-page="topic">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 01 · 研究主题</div>
+            <h1 class="page-title">建立你的分析项目</h1>
+            <p class="page-desc">先把研究主题和研究问题写清楚。项目与主题保存在本机 SQLite，重启后可继续打开。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="topicNewProjectButton" type="button">新建项目</button>
+          </div>
+        </div>
+
+        <div class="card empty-state" id="topicEmpty">
+          <div class="empty-illustration" aria-hidden="true">01</div>
+          <strong>还没有项目</strong>
+          <p>创建项目后，就能导入 RIS 文献、检索与筛选文献库。AI 缺口分析将在后续里程碑接入。</p>
+          <button class="btn btn-primary" id="emptyNewProjectButton" type="button">创建第一个项目</button>
+        </div>
+
+        <div class="topic-grid" id="topicContent" hidden>
+          <form class="card project-form" id="projectForm">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">项目设置</div>
+                <h2>主题与研究问题</h2>
+              </div>
+              <span class="save-state" id="projectSaveState">已保存</span>
+            </div>
+
+            <label class="field">
+              <span>项目名称</span>
+              <input id="projectNameInput" name="name" type="text" maxlength="120" required autocomplete="off" placeholder="例如：生成式 AI 与研究生写作">
+            </label>
+            <label class="field">
+              <span>研究主题</span>
+              <input id="projectTopicInput" name="topic" type="text" maxlength="500" required autocomplete="off" placeholder="例如：生成式 AI 在研究生学术写作支持中的应用">
+            </label>
+            <label class="field">
+              <span>研究问题 <em>可选</em></span>
+              <textarea id="projectQuestionInput" name="research_question" rows="4" maxlength="2000" placeholder="例如：生成式 AI 反馈在哪些写作环节最有效，现有研究缺少哪些证据？"></textarea>
+            </label>
+            <div class="form-error" id="projectFormError" role="alert" hidden></div>
+            <div class="form-actions">
+              <span class="muted-note">字段会写入本地项目记录，不会上传到外部服务。</span>
+              <button class="btn btn-primary" id="saveProjectButton" type="submit">保存主题</button>
+            </div>
+          </form>
+
+          <aside class="info-panel">
+            <div class="info-kicker">当前里程碑</div>
+            <h2>先把数据底座做可靠</h2>
+            <p>v0.1 只交付可运行骨架：项目、RIS 解析、文献库与本地持久化。</p>
+            <ul class="clean-list">
+              <li>RIS 支持 UTF-8 / GBK / GB18030</li>
+              <li>DOI 优先去重，其次标题 + 年份</li>
+              <li>缺摘要文献明确标记</li>
+              <li>所有文献仅存本机</li>
+            </ul>
+            <div class="info-foot">分析、证据绑定与报告导出尚未实现，不会用模拟结果占位。</div>
+          </aside>
+        </div>
+
+        <section class="saved-projects" id="savedProjectsSection" hidden>
+          <div class="section-head">
+            <div>
+              <h2>已保存项目</h2>
+              <p>点击打开，继续编辑主题或管理文献。</p>
+            </div>
+            <span class="section-count" id="projectCountLabel">0 个项目</span>
+          </div>
+          <div class="project-list" id="projectList"></div>
+        </section>
+      </section>
+
+      <section class="page" data-page="literature" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 02 · 文献库</div>
+            <h1 class="page-title">导入与管理 RIS</h1>
+            <p class="page-desc">上传本地 RIS，系统解析题录字段、合并重复记录并标记缺摘要文献。解析失败会逐文件提示。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" id="refreshLibraryButton" type="button">刷新文献库</button>
+            <button class="btn btn-primary" id="uploadRisButton" type="button">上传 RIS</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat stat-blue">
+            <div class="stat-label">文献总数</div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-sub">当前项目</div>
+          </div>
+          <div class="stat stat-amber">
+            <div class="stat-label">缺摘要</div>
+            <div class="stat-value" id="statMissing">0</div>
+            <div class="stat-sub">后续分析须降低置信度</div>
+          </div>
+          <div class="stat stat-green">
+            <div class="stat-label">含 DOI</div>
+            <div class="stat-value" id="statDoi">0</div>
+            <div class="stat-sub">用于优先去重</div>
+          </div>
+          <div class="stat stat-gray">
+            <div class="stat-label">当前结果</div>
+            <div class="stat-value" id="statFiltered">0</div>
+            <div class="stat-sub">受搜索与筛选影响</div>
+          </div>
+        </div>
+
+        <div class="card upload-card">
+          <div class="dropzone" id="risDropzone" role="button" tabindex="0" aria-label="选择或拖入 RIS 文件上传">
+            <div class="drop-icon" aria-hidden="true">RIS</div>
+            <div class="drop-copy">
+              <strong>拖入 RIS 文件，或点击选择</strong>
+              <span>支持多文件与多记录；单文件不超过 10 MB，单次最多 20 个文件。</span>
+            </div>
+            <span class="btn btn-secondary btn-sm">选择文件</span>
+          </div>
+          <input id="risInput" type="file" accept=".ris,application/x-research-info-systems,text/plain" multiple hidden>
+          <div class="upload-meta">
+            <span>编码：UTF-8 优先，兼容 GBK / GB18030</span>
+            <span>字段：TI/T1、AU/A1、PY/Y1、JO/JF/T2、AB、KW、DO、ER</span>
+          </div>
+          <div class="upload-status" id="uploadStatus" role="status" hidden></div>
+          <div class="import-summary" id="importSummary" hidden></div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <div class="filter-row">
+              <label class="search">
+                <span aria-hidden="true">搜索</span>
+                <input id="librarySearch" type="search" maxlength="300" placeholder="标题、作者、期刊、摘要、关键词、DOI" autocomplete="off">
+              </label>
+              <select id="libraryFilter" aria-label="筛选文献">
+                <option value="all">全部文献</option>
+                <option value="missing_abstract">仅缺摘要</option>
+                <option value="with_doi">仅有 DOI</option>
+              </select>
+            </div>
+            <span class="table-count" id="libraryCount">共 0 篇</span>
+          </div>
+
+          <div class="table-scroll" id="paperTableWrap" hidden>
+            <table class="table" id="paperTable">
+              <thead>
+                <tr>
+                  <th>文献</th>
+                  <th>年份</th>
+                  <th>关键词</th>
+                  <th>摘要</th>
+                  <th>DOI</th>
+                  <th class="right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="paperTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty" id="libraryEmpty">
+            <strong>文献库为空</strong>
+            <p>上传 RIS 文件后，解析结果会出现在这里。</p>
+          </div>
+        </div>
+
+        <p class="page-footnote">PDF 解析、AI 四维抽取、覆盖矩阵和缺口分析不在本里程碑内；不会展示模拟分析结果。</p>
+      </section>
+
+      <section class="page" data-page="analysis" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 03 · 缺口分析</div>
+            <h1 class="page-title">AI 缺口分析</h1>
+            <p class="page-desc">当前版本尚未接入真实 LLM，因此不提供缺口候选、证据绑定或 AI 解释。</p>
+          </div>
+        </div>
+
+        <div class="placeholder-grid">
+          <div class="card placeholder-card">
+            <span class="milestone-chip">后续里程碑 · M2</span>
+            <h2>这里不会用 Mock 结果占位</h2>
+            <p>真实分析依赖可核验的数据链路。本里程碑先把项目、RIS 文献库和本地持久化跑通，后续再接入四维标签、矩阵与 AI 候选缺口。</p>
+            <ol class="planned-list">
+              <li><strong>四维抽取</strong><span>方法 × 对象 × 场景 × 数据，AI 建议 + 用户校正</span></li>
+              <li><strong>覆盖矩阵</strong><span>规则统计组合覆盖，识别 0 篇或显著不足的空缺</span></li>
+              <li><strong>候选缺口</strong><span>覆盖空缺、文献局限、结论矛盾；每个结论绑定 RIS 字段证据</span></li>
+              <li><strong>人工复核</strong><span>未复核 / 已复核 / 排除；AI 不单独判定缺口价值</span></li>
+            </ol>
+            <div class="callout">
+              <strong>边界不变：</strong>AI 可以抽取、归纳、解释和提出候选，但不代写论文正文，不虚构文献、作者、DOI 或摘要。
+            </div>
+          </div>
+
+          <aside class="card readiness-card">
+            <div class="card-kicker">当前数据准备度</div>
+            <h2 id="analysisProjectName">尚未打开项目</h2>
+            <div class="readiness-row"><span>已入库文献</span><strong id="analysisPaperCount">0</strong></div>
+            <div class="readiness-row"><span>缺摘要文献</span><strong id="analysisMissingCount">0</strong></div>
+            <div class="readiness-row"><span>RIS 数据源</span><strong>已接入</strong></div>
+            <div class="readiness-row"><span>真实 LLM</span><strong class="text-muted">未接入</strong></div>
+            <div class="readiness-note">当文献库就绪后，下一里程碑可以直接在此接入真实分析；本页不会伪造运行状态。</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page" data-page="report" hidden>
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">STEP 04 · 选题报告</div>
+            <h1 class="page-title">选题报告</h1>
+            <p class="page-desc">报告将汇总研究问题、候选缺口、证据、置信度与人工复核状态；本版本尚未实现导出。</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" disabled>导出 Markdown（未接入）</button>
+          </div>
+        </div>
+
+        <div class="placeholder-grid">
+          <div class="card placeholder-card">
+            <span class="milestone-chip">后续里程碑 · M4</span>
+            <h2>报告尚未接入</h2>
+            <p>没有真实缺口与证据之前，不生成“报告预览”，避免演示内容被误认为分析结论。下一里程碑的交付顺序是：</p>
+            <ol class="planned-list">
+              <li><strong>缺口清单与详情</strong><span>类型、维度组合、覆盖统计、证据字段、置信度、复核状态</span></li>
+              <li><strong>报告预览</strong><span>研究问题、候选缺口、证据摘录与建议</span></li>
+              <li><strong>Markdown 导出</strong><span>包含工具版本、模型/提示词版本、生成时间与人工复核状态</span></li>
+              <li><strong>打印 / PDF</strong><span>通过浏览器打印路径生成，不伪造分析内容</span></li>
+            </ol>
+            <div class="callout">
+              <strong>不代写：</strong>报告只做缺口定位、证据汇总与选题辅助，不生成论文正文、开题报告成稿或文献综述成稿。
+            </div>
+          </div>
+
+          <aside class="card readiness-card">
+            <div class="card-kicker">当前项目</div>
+            <h2 id="reportProjectName">尚未打开项目</h2>
+            <div class="readiness-row"><span>已入库文献</span><strong id="reportPaperCount">0</strong></div>
+            <div class="readiness-row"><span>候选缺口</span><strong class="text-muted">未生成</strong></div>
+            <div class="readiness-row"><span>人工复核</span><strong class="text-muted">未开始</strong></div>
+            <div class="readiness-row"><span>导出状态</span><strong class="text-muted">未接入</strong></div>
+            <div class="readiness-note">本页不提供模拟报告或假下载按钮。</div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="projectDialog" aria-labelledby="projectDialogTitle">
+    <form class="dialog-form" id="newProjectForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">新建项目</div>
+          <h2 class="dialog-title" id="projectDialogTitle">建立本地分析项目</h2>
+          <p class="dialog-sub">项目名称和研究主题会保存在本机 SQLite。</p>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog="projectDialog" aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <label class="field">
+          <span>项目名称</span>
+          <input id="newProjectName" type="text" maxlength="120" required autocomplete="off" placeholder="例如：开题文献综述">
+        </label>
+        <label class="field">
+          <span>研究主题</span>
+          <input id="newProjectTopic" type="text" maxlength="500" required autocomplete="off" placeholder="例如：生成式 AI 在研究生学术写作支持中的应用">
+        </label>
+        <label class="field">
+          <span>研究问题 <em>可选</em></span>
+          <textarea id="newProjectQuestion" rows="4" maxlength="2000" placeholder="描述你希望文献分析回答的问题"></textarea>
+        </label>
+        <div class="form-error" id="newProjectError" role="alert" hidden></div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-secondary" type="button" data-close-dialog="projectDialog">取消</button>
+        <button class="btn btn-primary" id="newProjectSubmit" type="submit">创建并打开</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="paperDialog" aria-labelledby="paperDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">文献预览</div>
+        <h2 class="dialog-title" id="paperDialogTitle">RIS 记录</h2>
+        <p class="dialog-sub" id="paperDialogSub">本地解析结果</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog="paperDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body" id="paperDialogBody"></div>
+    <div class="dialog-foot">
+      <button class="btn btn-danger-ghost" id="deletePaperButton" type="button">删除文献</button>
+      <button class="btn btn-secondary" type="button" data-close-dialog="paperDialog">关闭</button>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

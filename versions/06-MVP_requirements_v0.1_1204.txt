@@ -1,0 +1,4 @@
+# 文献缺口挖掘助手 MVP 依赖清单
+# 运行环境：Python 3.9+
+# 本项目仅使用 Python 标准库，无第三方依赖。
+# 因此无需安装任何包；pip install -r requirements.txt 会直接成功。

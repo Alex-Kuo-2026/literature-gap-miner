@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文献缺口挖掘助手 · 原型 v0.1</title>
+<style>
+:root{
+  --page:#f6f4ee; --surface:#fff; --surface-2:#fbfaf7;
+  --ink:#191919; --ink-2:#3f3f3f; --muted:#6b6b6b; --muted-2:#8a8a8a;
+  --line:#e7e2d8; --line-2:#d9d2c3;
+  --blue-700:#0e3d7e; --blue-600:#1757ac; --blue-500:#2370cd; --blue-450:#257de0;
+  --blue-300:#6aabf1; --blue-200:#9dc8f7; --blue-100:#cce3fd; --blue-50:#eef5fd;
+  --amber-ink:#7a4e0d; --amber:#b7791f; --amber-fill:#fdf3e3; --amber-line:#e8c98f;
+  --green:#0aac23; --green-ink:#006c10; --green-fill:#eaf7ec;
+  --red:#dc3c3d; --red-fill:#fdeeee; --gray-fill:#f1f0ec;
+  --shadow:0 1px 2px rgba(25,25,25,.04),0 10px 30px rgba(25,25,25,.045);
+  --radius:14px;
+  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);background:var(--page);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue-450);outline-offset:2px}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);z-index:30;backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-name{font-weight:650;letter-spacing:-.01em;font-size:15px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.mock-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--green-ink);background:var(--green-fill);border:1px solid #cfe9d4;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.mock-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.sidebar{grid-row:2;background:var(--surface-2);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+.side-label{font-size:11px;letter-spacing:.14em;color:var(--muted-2);padding:0 8px}
+.steps{display:flex;flex-direction:column;gap:4px}
+.step{display:flex;gap:10px;align-items:flex-start;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;color:var(--ink-2)}
+.step:hover{background:#f3f0e9}
+.step.is-active{background:var(--blue-50);border-color:#d7e6fb;color:var(--blue-700)}
+.step-no{font-size:11px;font-weight:600;color:var(--muted-2);background:#ece9e1;border-radius:6px;padding:3px 5px;min-width:24px;text-align:center}
+.step.is-active .step-no{background:var(--blue-600);color:#fff}
+.step-text{display:flex;flex-direction:column;line-height:1.3}
+.step-text strong{font-size:13px;font-weight:600}
+.step-text small{font-size:11px;color:var(--muted-2);margin-top:2px}
+.side-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.side-card-label{font-size:11px;color:var(--muted-2);letter-spacing:.08em;margin-bottom:6px}
+.side-topic{font-size:13px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.side-meta{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:11px;color:var(--muted)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
+.side-link{background:none;border:0;text-align:left;color:var(--muted);font-size:12px;padding:6px 8px;border-radius:6px}
+.side-link:hover{background:#f0ede5;color:var(--ink)}
+.main{grid-row:2;overflow-y:auto;min-width:0}
+.page{max-width:1120px;margin:0 auto;padding:36px 40px 72px}
+.page-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin-bottom:24px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--blue-600);font-weight:650;margin-bottom:8px}
+.page-title{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;font-weight:650}
+.page-desc{font-size:14px;color:var(--muted);max-width:700px;margin:0}
+.actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:28px;align-items:start}
+.hero{padding-top:18px}
+.hero-title{font-size:40px;line-height:1.18;letter-spacing:-.035em;margin:10px 0 14px;font-weight:650}
+.hero-desc{font-size:15px;color:var(--muted);max-width:640px;margin:0 0 26px;line-height:1.75}
+.topic-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.topic-card label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:8px}
+.topic-input{width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:13px 14px;font-size:16px;background:#fff;outline:none}
+.topic-input:focus{border-color:var(--blue-450);box-shadow:0 0 0 4px rgba(37,125,224,.12)}
+.topic-examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted-2)}
+.chip{background:var(--gray-fill);border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:11px;color:var(--ink-2)}
+.chip:hover{background:var(--blue-50);border-color:#d7e6fb;color:var(--blue-700)}
+.topic-actions{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+.topic-note{font-size:11px;color:var(--muted-2)}
+.btn{border:1px solid transparent;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;background:transparent;display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.btn-primary{background:var(--blue-600);color:#fff;border-color:var(--blue-600)}
+.btn-primary:hover{background:var(--blue-700)}
+.btn-secondary{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
+.btn-secondary:hover{border-color:var(--blue-300);color:var(--blue-700)}
+.btn-ghost{color:var(--blue-700);background:var(--blue-50);border-color:#d7e6fb}
+.btn-ghost:hover{background:#e3efff}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:7px}
+.icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.icon-btn:hover{background:var(--gray-fill);color:var(--ink)}
+.logic-card{background:var(--blue-700);color:#fff;border-radius:16px;padding:24px;box-shadow:var(--shadow);position:sticky;top:20px}
+.logic-kicker{font-size:11px;letter-spacing:.16em;color:#9dc8f7}
+.logic-card h2{font-size:22px;line-height:1.35;margin:8px 0 20px;font-weight:650;letter-spacing:-.02em}
+.logic-flow{display:flex;flex-direction:column;gap:8px}
+.dim-chips{display:flex;flex-wrap:wrap;gap:5px}
+.dim-chips span{font-size:11px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:4px 8px;border-radius:999px;color:#dbeafe}
+.flow-arrow{color:#6aabf1;font-size:14px;text-align:center;line-height:1}
+.logic-matrix{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:rgba(255,255,255,.08);padding:6px;border-radius:8px}
+.logic-matrix i{display:block;height:16px;border-radius:3px;background:rgba(255,255,255,.12)}
+.logic-matrix i.on{background:#6aabf1}
+.logic-matrix i.gap{background:#f0c36a}
+.logic-gap{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#ffe2b0}
+.gap-dot{width:8px;height:8px;border-radius:2px;background:#f0c36a}
+.logic-evidence{font-size:12px;color:#dbeafe;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:7px 10px;border-radius:8px;text-align:center}
+.logic-foot{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:11px;color:#9dc8f7}
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:40px}
+.principle{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.p-ico{flex:0 0 auto;width:28px;height:28px;border-radius:8px;background:var(--blue-50);color:var(--blue-600);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.principle strong{font-size:13px}
+.principle p{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;border-top:3px solid var(--line)}
+.stat-blue{border-top-color:var(--blue-450)}
+.stat-amber{border-top-color:var(--amber)}
+.stat-green{border-top-color:var(--green)}
+.stat-gray{border-top-color:#b9b3a6}
+.stat-label{font-size:11px;color:var(--muted)}
+.stat-value{font-size:34px;font-weight:650;line-height:1.15;letter-spacing:-.02em;margin:2px 0 1px}
+.stat-sub{font-size:11px;color:var(--muted-2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.table-card{overflow:hidden}
+.table-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-row>label{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+select{border:1px solid var(--line-2);background:#fff;border-radius:8px;padding:7px 9px;font-size:12px;color:var(--ink-2);outline:none;max-width:190px}
+select:focus{border-color:var(--blue-450)}
+.search{display:flex;align-items:center;gap:6px;border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;background:#fff}
+.search span{color:var(--muted-2);font-size:13px}
+.search input{border:0;outline:none;font-size:12px;width:210px;background:transparent}
+.table-count{font-size:11px;color:var(--muted-2)}
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font-size:10px;letter-spacing:.08em;color:var(--muted-2);font-weight:650;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.table td{padding:12px 16px;border-bottom:1px solid #f0ece3;vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:#fbfaf7}
+.paper-title{background:none;border:0;padding:0;text-align:left;font-weight:600;font-size:13px;color:var(--ink);line-height:1.45}
+.paper-title:hover{color:var(--blue-700);text-decoration:underline;text-underline-offset:3px}
+.paper-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:10px;color:var(--ink-2);background:var(--gray-fill);border:1px solid #e7e1d5;border-radius:5px;padding:2px 6px;line-height:1.4}
+.tag-upload{color:var(--amber-ink);background:var(--amber-fill);border-color:var(--amber-line)}
+.num{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap}
+.lang{font-size:10px;font-weight:650;color:var(--muted);background:var(--gray-fill);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.lang-en{color:var(--blue-700);background:var(--blue-50)}
+.right{text-align:right;white-space:nowrap}
+.link-btn{background:none;border:0;color:var(--blue-700);font-size:12px;padding:2px 5px;border-radius:5px}
+.link-btn:hover{background:var(--blue-50)}
+.link-btn.danger{color:var(--red)}
+.link-btn.danger:hover{background:var(--red-fill)}
+.empty{padding:48px 24px;text-align:center;color:var(--muted)}
+.empty strong{display:block;font-size:15px;color:var(--ink-2);margin-bottom:4px}
+.empty p{margin:0 0 14px;font-size:12px}
+.empty-inline{padding:12px;color:var(--muted);font-size:12px}
+.dim-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dim-card{padding:18px}
+.dim-head{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.dim-badge{width:28px;height:28px;border-radius:8px;background:var(--blue-50);color:var(--blue-700);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.dim-head strong{font-size:14px}
+.dim-head small{display:block;font-size:10px;color:var(--muted-2)}
+.dim-row{display:grid;grid-template-columns:86px 1fr 28px;gap:8px;align-items:center;margin:7px 0}
+.dim-row span{font-size:11px;color:var(--ink-2);white-space:nowrap}
+.bar-track{height:6px;background:#f0ede5;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:var(--blue-450);border-radius:999px}
+.dim-row b{font-size:11px;color:var(--muted);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.note-card{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;margin-top:14px}
+.note-icon{width:24px;height:24px;border-radius:50%;background:var(--blue-50);color:var(--blue-700);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.note-card p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.slice-card{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 20px;margin-top:14px}
+.slice-title{font-size:16px;font-weight:650;margin-top:2px}
+.slice-card p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.slice-stat{text-align:right}
+.slice-stat strong{font-size:28px;letter-spacing:-.02em}
+.slice-stat strong span{font-size:14px;color:var(--muted-2);font-weight:500}
+.slice-stat small{display:block;font-size:10px;color:var(--muted-2)}
+.matrix-filters{margin-bottom:16px}
+.filter-note{font-size:11px;color:var(--muted-2);margin-left:4px}
+.alert{background:var(--amber-fill);border:1px solid var(--amber-line);color:var(--amber-ink);border-radius:9px;padding:10px 12px;font-size:12px;margin-bottom:14px}
+.heat-card{padding:20px}
+.heat-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}
+.heat-head h2{margin:0;font-size:16px}
+.heat-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.heat-scroll{overflow-x:auto;padding-bottom:4px}
+.heat-grid{display:grid;gap:2px;min-width:760px;background:#fff}
+.heat-corner{display:flex;flex-direction:column;justify-content:flex-end;padding:8px 10px;color:var(--muted-2);font-size:10px;line-height:1.5}
+.heat-col-head{padding:8px 10px;background:var(--surface-2);border-radius:6px}
+.heat-col-head strong{display:block;font-size:12px}
+.heat-col-head small{font-size:10px;color:var(--muted-2)}
+.heat-row-head{padding:8px 10px;background:var(--surface-2);border-radius:6px;display:flex;flex-direction:column;justify-content:center}
+.heat-row-head strong{font-size:12px}
+.heat-row-head small{font-size:10px;color:var(--muted-2)}
+.heat-cell{border:1px solid transparent;border-radius:6px;min-height:62px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:10px 12px;text-align:left;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.heat-cell:hover{transform:translateY(-1px);border-color:var(--blue-450);box-shadow:0 4px 14px rgba(37,125,224,.16)}
+.heat-cell:focus-visible{outline:2px solid var(--blue-450);outline-offset:1px}
+.heat-value{font-size:20px;font-weight:650;line-height:1.1;letter-spacing:-.01em}
+.heat-unit{font-size:10px;opacity:.75;margin-top:2px}
+.heat-1{background:#eef5fd;color:var(--ink)}
+.heat-2{background:#cce3fd;color:var(--ink)}
+.heat-3{background:#9dc8f7;color:var(--ink)}
+.heat-4{background:#1757ac;color:#fff}
+.is-gap{background:var(--amber-fill);border:1px solid var(--amber-line);color:var(--amber-ink)}
+.is-gap .heat-value{font-size:14px;font-weight:650}
+.is-gap .heat-unit{font-size:9px}
+.heat-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.legend-scale{display:inline-flex;align-items:center;gap:3px}
+.legend-swatch{width:18px;height:11px;border-radius:3px;border:1px solid rgba(25,25,25,.08);display:inline-block}
+.legend-gap{background:var(--amber-fill);border-color:var(--amber-line)}
+.legend-1{background:#eef5fd}
+.legend-2{background:#cce3fd}
+.legend-3{background:#9dc8f7}
+.legend-4{background:#1757ac}
+.legend-note{font-size:10px;color:var(--muted-2)}
+.heat-details{margin-top:12px}
+.heat-details summary{cursor:pointer;font-size:12px;color:var(--blue-700);font-weight:600}
+.heat-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+.heat-table caption{text-align:left;font-size:10px;color:var(--muted-2);padding-bottom:6px}
+.heat-table th,.heat-table td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+.heat-table th{background:var(--surface-2);font-size:10px;color:var(--muted-2)}
+.heat-table td.zero{color:var(--amber-ink);background:var(--amber-fill)}
+.how-card{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:18px 20px;margin-top:14px}
+.how-item{display:flex;gap:10px}
+.how-item>span{font-size:10px;font-weight:700;color:var(--blue-600);background:var(--blue-50);border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.how-item strong{font-size:12px}
+.how-item p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.55}
+.heat-tooltip{position:fixed;z-index:90;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:1px;pointer-events:none;opacity:0;transform:translateY(4px);transition:.12s;min-width:150px}
+.heat-tooltip.show{opacity:1;transform:none}
+.tt-value{font-size:13px;font-weight:650}
+.tt-label{font-size:10px;color:#cbd5e1}
+.tt-hint{font-size:9px;color:#94a3b8;margin-top:2px}
+.gap-summary{display:flex;align-items:center;gap:22px;padding:16px 18px;margin-bottom:12px;flex-wrap:wrap}
+.gap-summary-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gap-summary-main strong{font-size:32px;letter-spacing:-.03em}
+.gap-summary-main span{font-size:13px}
+.gap-summary-main small{font-size:11px;color:var(--muted-2);margin-left:4px}
+.gap-summary-breakdown{display:flex;gap:8px;margin-left:auto}
+.conf{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.conf i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.conf-high{color:var(--green-ink);background:var(--green-fill)}
+.conf-high i{background:var(--green)}
+.conf-mid{color:var(--amber-ink);background:var(--amber-fill)}
+.conf-mid i{background:var(--amber)}
+.conf-low{color:var(--muted);background:var(--gray-fill)}
+.conf-low i{background:#9a9488}
+.gap-filter-card{padding:12px 14px;margin-bottom:16px}
+.optional-tag{font-size:10px;color:var(--muted-2);border:1px dashed var(--line-2);border-radius:999px;padding:4px 8px}
+.gap-count{font-size:11px;color:var(--muted-2);margin:0 2px 10px}
+.gap-group{margin-bottom:22px}
+.gap-group-head{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
+.gap-group-head h2{font-size:13px;margin:0}
+.gap-group-head span{font-size:10px;color:var(--muted-2)}
+.gap-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gap-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;text-align:left}
+.gap-card:hover{border-color:var(--blue-300);box-shadow:0 6px 20px rgba(37,125,224,.1);transform:translateY(-1px)}
+.gap-card:focus-visible{outline:2px solid var(--blue-450);outline-offset:2px}
+.gap-card-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.gap-combo{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.gap-combo i{font-style:normal;color:var(--muted-2);font-weight:400;padding:0 2px}
+.gap-context{font-size:11px;color:var(--muted-2);margin-top:2px}
+.gap-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;color:var(--muted)}
+.gap-stats strong{color:var(--ink-2);font-weight:650}
+.gap-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #f0ece3}
+.gap-hint{font-size:10px;color:var(--muted-2)}
+.gap-link{font-size:11px;color:var(--blue-700);font-weight:600}
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,24,28,.45);backdrop-filter:blur(2px);z-index:80;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal{background:var(--surface);width:min(880px,100%);max-height:88vh;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden;animation:pop .16s ease-out}
+@keyframes pop{from{transform:translateY(6px) scale(.99);opacity:.6}to{transform:none;opacity:1}}
+.modal-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.modal-head .eyebrow{margin-bottom:5px}
+.modal-title{font-size:22px;line-height:1.3;letter-spacing:-.02em;margin:0;font-weight:650}
+.modal-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.modal-body{padding:20px 22px;overflow:auto}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.modal .stat-grid{gap:8px;margin-bottom:16px}
+.modal .stat{padding:10px 12px;border-top-width:2px}
+.modal .stat-value{font-size:24px}
+.modal .stat-sub{display:none}
+.section-title{font-size:12px;font-weight:650;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.section-title:first-child{margin-top:0}
+.muted-small{font-size:10px;color:var(--muted-2);font-weight:400}
+.modal-note{font-size:12px;line-height:1.7;color:var(--ink-2);margin:0}
+.evidence-list{display:flex;flex-direction:column;gap:8px}
+.evidence-item{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface-2)}
+.evidence-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.evidence-head strong{font-size:12px;line-height:1.45}
+.reason{font-size:10px;color:var(--blue-700);background:var(--blue-50);border-radius:999px;padding:2px 7px;white-space:nowrap}
+.evidence-meta{font-size:10px;color:var(--muted-2);margin-top:2px}
+.evidence-item p{margin:5px 0 0;font-size:11px;color:var(--muted);line-height:1.55}
+.evidence-more{font-size:10px;color:var(--muted-2);margin-top:6px}
+.ai-card{background:linear-gradient(180deg,#f5f9ff,#fff);border:1px solid #d7e6fb;border-radius:12px;padding:15px 16px;margin-top:18px}
+.ai-head{display:flex;align-items:center;gap:8px}
+.ai-icon{width:24px;height:24px;border-radius:7px;background:var(--blue-600);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+.ai-card p{font-size:12px;color:var(--ink-2);line-height:1.7;margin:8px 0}
+.ai-questions{border-top:1px solid #d7e6fb;padding-top:10px;margin-top:10px}
+.ai-questions strong{font-size:11px}
+.ai-questions ul{margin:6px 0 0;padding-left:18px}
+.ai-questions li{font-size:11px;color:var(--ink-2);margin:4px 0;line-height:1.55}
+.ai-note{font-size:10px;color:var(--muted-2);margin-top:8px}
+.paper-abstract{font-size:12px;line-height:1.8;color:var(--ink-2);margin:0}
+.note-inline{font-size:10px;color:var(--muted-2);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.paper-list{display:flex;flex-direction:column}
+.paper-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f0ece3}
+.paper-row:last-child{border-bottom:0}
+.paper-row strong{font-size:12px}
+.paper-row small{display:block;font-size:10px;color:var(--muted-2)}
+.info-list{margin:0;padding-left:18px;font-size:12px;color:var(--ink-2)}
+.info-list li{margin:6px 0;line-height:1.65}
+.pill{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:600;line-height:1.4}
+.pill-blue{background:var(--blue-50);color:var(--blue-700);border:1px solid #d7e6fb}
+.pill-gray{background:var(--gray-fill);color:var(--muted);border:1px solid var(--line)}
+.report-sheet{max-width:820px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:48px 54px 42px}
+.report-top{border-bottom:2px solid var(--blue-600);padding-bottom:18px;margin-bottom:24px}
+.report-kicker{font-size:10px;letter-spacing:.2em;color:var(--blue-600);font-weight:700}
+.report-title{font-size:28px;line-height:1.35;letter-spacing:-.025em;margin:8px 0;font-weight:650}
+.report-meta{font-size:11px;color:var(--muted-2)}
+.report-section{margin:22px 0}
+.report-section h2{font-size:13px;margin:0 0 8px;font-weight:650;color:var(--ink);display:flex;align-items:center;gap:8px}
+.report-section h2::before{content:"";width:3px;height:14px;background:var(--blue-450);border-radius:2px}
+.report-section p{font-size:13px;line-height:1.8;color:var(--ink-2);margin:0}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:12px}
+.report-grid div{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:5px 0}
+.report-grid span{color:var(--muted)}
+.report-grid b{font-weight:600}
+.report-gap{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:9px 0}
+.report-gap-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.report-gap-head strong{font-size:13px}
+.report-gap-meta{font-size:10px;color:var(--muted-2);margin-top:2px}
+.report-gap p{font-size:11px;color:var(--muted);margin:6px 0 0}
+.report-bullets{margin:6px 0 0;padding-left:18px}
+.report-bullets li{font-size:12px;color:var(--ink-2);margin:5px 0;line-height:1.65}
+.report-foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:10px;color:var(--muted-2);display:flex;justify-content:space-between;gap:12px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;font-size:12px;padding:10px 14px;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.2);opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;z-index:100;max-width:420px}
+.toast.show{opacity:1;transform:none}
+body.modal-open{overflow:hidden}
+@media (max-width:1080px){.hero-grid{grid-template-columns:1fr}.logic-card{position:static}.gap-cards{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:64px auto minmax(0,1fr)}
+  .topbar{padding:0 14px}
+  .brand-name{font-size:14px}
+  .mock-pill{display:none}
+  .sidebar{grid-row:2;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 14px;gap:10px}
+  .side-label,.side-card,.side-foot{display:none}
+  .steps{flex-direction:row}
+  .step{white-space:nowrap}
+  .step-text small{display:none}
+  .main{grid-row:3}
+  .page{padding:24px 18px 56px}
+  .page-head{flex-direction:column;align-items:flex-start}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .principles,.how-card{grid-template-columns:1fr}
+  .dim-grid{grid-template-columns:1fr}
+  .report-sheet{padding:28px 24px}
+  .search input{width:150px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff}
+  .topbar,.sidebar,.page-head,.report-actions,.toast,.modal-backdrop{display:none!important}
+  .app{display:block}
+  .main{overflow:visible}
+  .page{max-width:none;padding:0}
+  .report-sheet{border:0;box-shadow:none;max-width:none;padding:0}
+  .report-section{break-inside:avoid}
+  @page{margin:18mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2" fill="#1757ac"/><rect x="14" y="2" width="8" height="8" rx="2" fill="#cce3fd"/><rect x="2" y="14" width="8" height="8" rx="2" fill="#f0c36a"/><rect x="14" y="14" width="8" height="8" rx="2" fill="#257de0"/></svg>
+      <span class="brand-name">文献缺口挖掘助手</span>
+      <span class="pill pill-blue">原型 v0.1</span>
+    </div>
+    <div class="topbar-right">
+      <span class="mock-pill"><span class="dot"></span>Mock 数据 · 无真实请求</span>
+      <button class="icon-btn" data-action="info" aria-label="原型说明">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v3.6M8 4.9v.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="btn btn-secondary btn-sm" data-action="edit-topic">编辑主题</button>
+    </div>
+  </header>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="pdfInput" accept="application/pdf,.pdf" multiple hidden>
+<script>
+const DEFAULT_TOPIC = '生成式 AI 在研究生学术写作支持中的应用';
+const EXAMPLE_TOPICS = [
+  '生成式 AI 在研究生学术写作支持中的应用',
+  'AI 辅助文献综述对研究生批判性思维的影响',
+  '导师视角下生成式 AI 在学位论文指导中的边界'
+];
+const DIMENSIONS = {
+  methods: ['实验研究','问卷调查','访谈研究','案例研究','文本分析'],
+  objects: ['硕士研究生','博士研究生','导师','学术写作课程'],
+  scenarios: ['选题构思','文献综述','论文写作','修改润色','答辩准备'],
+  dataTypes: ['问卷数据','访谈文本','学习日志','论文文本','平台日志']
+};
+const TOTAL_CELLS = DIMENSIONS.methods.length * DIMENSIONS.objects.length;
+const FIELD = {methods:'method',objects:'object',scenarios:'scenario',dataTypes:'dataType'};
+const STEPS = [
+  {id:'topic',no:'01',label:'研究主题',desc:'输入研究问题'},
+  {id:'library',no:'02',label:'文献导入',desc:'上传与管理'},
+  {id:'dimensions',no:'03',label:'维度标注',desc:'方法·对象·场景·数据'},
+  {id:'matrix',no:'04',label:'覆盖矩阵',desc:'定位空白组合'},
+  {id:'gaps',no:'05',label:'候选缺口',desc:'复核证据'},
+  {id:'report',no:'06',label:'选题报告',desc:'导出 Markdown/PDF'}
+];
+const RAW = [
+[1,'生成式 AI 反馈对硕士论文修改质量的影响：一项随机对照实验','张明、刘悦','《现代教育技术》',2024,'中文','实验研究','硕士研究生','论文写作','论文文本','采用随机对照设计，比较 AI 反馈与导师反馈对硕士论文修改质量的影响。结果显示 AI 反馈在语言层面提升明显，但在论证结构层面作用有限。'],
+[2,'LLM 辅助写作工具对学术表达准确性的干预效果','王珂、陈然','《中国远程教育》',2023,'中文','实验研究','硕士研究生','论文写作','论文文本','通过前后测实验检验大语言模型写作助手对学术表达准确性的影响，发现术语使用与句式复杂度均有提升。'],
+[3,'ChatGPT 融入学术写作课程的准实验研究','李雯、周航','《开放教育研究》',2024,'中文','实验研究','学术写作课程','论文写作','论文文本','在学术写作课程中嵌入 ChatGPT 辅助练习，比较实验班与对照班的课程作业质量与工具使用行为。'],
+[4,'硕士研究生使用生成式 AI 写作的现状与顾虑调查','赵倩、孙宁','《学位与研究生教育》',2024,'中文','问卷调查','硕士研究生','论文写作','论文文本','对 412 名硕士生进行问卷调查，描述其 AI 写作工具使用频率、使用环节与主要顾虑。'],
+[5,'AI 写作工具采纳意愿的影响因素：基于硕士生的问卷分析','何佳、林涛','《电化教育研究》',2023,'中文','问卷调查','硕士研究生','论文写作','论文文本','基于技术接受模型分析硕士生对 AI 写作工具的感知有用性、易用性与学术诚信顾虑。'],
+[6,'Patterns of generative AI use in doctoral academic writing','Chen, Y., & Walker, J.','Computers & Education',2024,'EN','问卷调查','博士研究生','论文写作','论文文本','A survey of 286 doctoral students examines how generative AI is used across writing stages and disciplines.'],
+[7,'Student perceptions of AI feedback in academic writing courses','Brown, A., & Patel, R.','Assessment & Evaluation in Higher Education',2023,'EN','问卷调查','学术写作课程','论文写作','论文文本','Survey responses from 198 graduate students in academic writing courses show mixed perceptions of AI feedback quality and fairness.'],
+[8,'硕士生与 AI 共写：一项质性访谈研究','周雨、许静','《高等教育研究》',2024,'中文','访谈研究','硕士研究生','论文写作','论文文本','通过 18 次半结构化访谈，分析硕士生在与 AI 共写过程中的信任、依赖与作者身份协商。'],
+[9,'导师视角下的 AI 辅助学位论文指导','马骏、顾晓','《研究生教育研究》',2023,'中文','访谈研究','导师','论文写作','论文文本','访谈 12 位研究生导师，探讨其对 AI 辅助论文指导的接受边界、学术规范判断与指导策略调整。'],
+[10,'A case study of generative AI in doctoral dissertation writing','Ibrahim, S., & Novak, P.','Studies in Higher Education',2024,'EN','案例研究','博士研究生','论文写作','论文文本','An in-depth case study of three doctoral candidates using generative AI for dissertation drafting, revision, and feedback.'],
+[11,'Integrating AI writing assistants into a graduate writing course: a case study','Lee, M., & Ortiz, D.','Journal of Academic Writing',2023,'EN','案例研究','学术写作课程','论文写作','论文文本','A semester-long case study documents how an AI writing assistant was integrated into a graduate writing course and how students adapted.'],
+[12,'硕士论文中 AI 生成文本的语言特征分析','沈丹、罗琳','《外语电化教学》',2024,'中文','文本分析','硕士研究生','论文写作','论文文本','对 60 篇硕士论文中的 AI 生成段落进行词汇多样性、句法复杂度与衔接特征分析。'],
+[13,'AI 辅助文献综述对博士生检索效率的影响实验','顾晨、袁媛','《图书情报工作》',2024,'中文','实验研究','博士研究生','文献综述','平台日志','通过检索任务实验与平台日志分析，评估 AI 文献综述工具对博士生检索效率与综述覆盖度的影响。'],
+[14,'AI 选题建议对导师指导决策的影响：实验研究','谭雪、金哲','《学位与研究生教育》',2023,'中文','实验研究','导师','选题构思','访谈文本','以情境实验方式呈现 AI 生成的选题建议，考察导师对建议新颖性、可行性与证据充分性的判断。'],
+[15,"Doctoral students' use of AI in topic selection: a survey",'Romero, L., & Shah, N.','Higher Education',2023,'EN','问卷调查','博士研究生','选题构思','问卷数据','A survey of 164 doctoral students examines AI use during topic selection and perceived changes in research direction.'],
+[16,'导师对 AI 润色工具的接受度调查','白露、程远','《研究生教育研究》',2024,'中文','问卷调查','导师','修改润色','问卷数据','对 96 位导师进行问卷调查，分析其对 AI 润色工具的接受度、使用场景与学术规范担忧。'],
+[17,'博士生使用 AI 准备答辩的质性研究','邓佳、宋扬','《高等教育研究》',2024,'中文','访谈研究','博士研究生','答辩准备','访谈文本','访谈 15 位即将答辩的博士生，分析其使用 AI 模拟提问、组织答辩陈述与缓解焦虑的经验。'],
+[18,"Writing instructors' perspectives on AI literature review tools",'Kim, H., & Rossi, E.','Journal of Academic Writing',2023,'EN','访谈研究','学术写作课程','文献综述','访谈文本','Interviews with 10 writing instructors explore how AI literature review tools are discussed and taught in graduate writing courses.'],
+[19,'硕士生用 AI 探索选题的案例研究','范宁、邱月','《开放教育研究》',2024,'中文','案例研究','硕士研究生','选题构思','学习日志','跟踪 6 名硕士生使用 AI 进行选题探索的过程，结合学习日志分析其问题聚焦与方向调整。'],
+[20,'AI 模拟答辩在导师指导中的应用案例','石磊、唐婧','《现代教育技术》',2023,'中文','案例研究','导师','答辩准备','平台日志','记录一位导师在课题组中引入 AI 模拟答辩工具的过程、学生反馈与指导策略变化。'],
+[21,'A text analysis of AI-generated paragraphs in doctoral literature reviews','Nguyen, T., & Park, S.','English for Specific Purposes',2024,'EN','文本分析','博士研究生','文献综述','论文文本','A corpus-based analysis of AI-generated paragraphs in doctoral literature reviews, focusing on citation practices and synthesis quality.'],
+[22,'写作课程中 AI 润色日志的文本分析','夏岚、贺敏','《外语界》',2023,'中文','文本分析','学术写作课程','修改润色','学习日志','分析 40 名研究生在写作课程中的 AI 润色日志，归纳其修改类型、接受与拒绝模式。'],
+[23,'AI 润色对不同水平硕士生修改行为的影响','薛涛、乔安','《电化教育研究》',2024,'中文','实验研究','硕士研究生','修改润色','平台日志','通过平台日志与文本对比，比较高低写作水平硕士生在使用 AI 润色后的修改深度与自主性。'],
+[24,'写作课程学生对 AI 答辩训练的反馈调查','任菲、胡杨','《中国远程教育》',2023,'中文','问卷调查','学术写作课程','答辩准备','问卷数据','对 128 名写作课程学生进行问卷调查，了解其对 AI 答辩训练的使用体验、感知收益与改进建议。']
+];
+const SAMPLE_PAPERS = RAW.map(([id,title,authors,venue,year,lang,method,object,scenario,dataType,abstract]) => ({id,title,authors,venue,year,lang,method,object,scenario,dataType,abstract,source:'示例'}));
+const state = {
+  topic: DEFAULT_TOPIC,
+  papers: SAMPLE_PAPERS.map(p=>({...p})),
+  view: 'topic',
+  scenario: '论文写作',
+  dataType: '论文文本',
+  libraryQuery: '',
+  libraryMethod: 'all',
+  libraryLang: 'all',
+  gapFilters: {method:'all',object:'all',confidence:'all',query:''},
+  gapSort: 'confidence',
+  modal: null
+};
+let nextId = 1000;
+let toastTimer = null;
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const truncate = (s,n) => String(s).length>n ? String(s).slice(0,n)+'…' : String(s);
+const sliceShort = () => `${state.scenario==='all'?'全部场景':state.scenario} · ${state.dataType==='all'?'全部数据':state.dataType}`;
+const confClass = c => c==='高'?'conf-high':c==='中'?'conf-mid':'conf-low';
+const confRank = c => c==='高'?0:c==='中'?1:2;
+
+function getSlice(){
+  return state.papers.filter(p => (state.scenario==='all'||p.scenario===state.scenario) && (state.dataType==='all'||p.dataType===state.dataType));
+}
+function getCellPapers(method,object){ return getSlice().filter(p=>p.method===method && p.object===object); }
+function confidenceOf(rowCount,colCount){ const s=rowCount+colCount; return s>=5?'高':s>=3?'中':'低'; }
+function getGaps(){
+  const slice = getSlice();
+  const gaps = [];
+  DIMENSIONS.methods.forEach(method => {
+    DIMENSIONS.objects.forEach(object => {
+      const count = slice.filter(p=>p.method===method && p.object===object).length;
+      if (count>0) return;
+      const rowPapers = slice.filter(p=>p.method===method);
+      const colPapers = slice.filter(p=>p.object===object);
+      const seen = new Set();
+      const adjacent = [...rowPapers,...colPapers].filter(p=>{ if(seen.has(p.id)) return false; seen.add(p.id); return true; });
+      gaps.push({id:`${method}__${object}`,method,object,scenario:state.scenario,dataType:state.dataType,rowCount:rowPapers.length,colCount:colPapers.length,adjacent,confidence:confidenceOf(rowPapers.length,colPapers.length)});
+    });
+  });
+  return gaps;
+}
+function sortGaps(gaps){
+  const arr = [...gaps];
+  if (state.gapSort==='confidence') arr.sort((a,b)=>confRank(a.confidence)-confRank(b.confidence) || b.adjacent.length-a.adjacent.length || DIMENSIONS.methods.indexOf(a.method)-DIMENSIONS.methods.indexOf(b.method));
+  else if (state.gapSort==='scarcity') arr.sort((a,b)=>a.adjacent.length-b.adjacent.length || confRank(a.confidence)-confRank(b.confidence));
+  else arr.sort((a,b)=>DIMENSIONS.methods.indexOf(a.method)-DIMENSIONS.methods.indexOf(b.method) || DIMENSIONS.objects.indexOf(a.object)-DIMENSIONS.objects.indexOf(b.object));
+  return arr;
+}
+function filteredGaps(){
+  return sortGaps(getGaps()).filter(g=>{
+    if (state.gapFilters.method!=='all' && g.method!==state.gapFilters.method) return false;
+    if (state.gapFilters.object!=='all' && g.object!==state.gapFilters.object) return false;
+    if (state.gapFilters.confidence!=='all' && g.confidence!==state.gapFilters.confidence) return false;
+    if (state.gapFilters.query) { const q=state.gapFilters.query.toLowerCase(); if (!`${g.method} ${g.object} ${g.scenario} ${g.dataType}`.toLowerCase().includes(q)) return false; }
+    return true;
+  });
+}
+function coveredCount(){
+  const slice = getSlice();
+  let n = 0;
+  DIMENSIONS.methods.forEach(m=>DIMENSIONS.objects.forEach(o=>{ if(slice.some(p=>p.method===m&&p.object===o)) n++; }));
+  return n;
+}
+function heatClass(c){ return c===1?'heat-1':c===2?'heat-2':c===3?'heat-3':'heat-4'; }
+function options(values,selected,allLabel){
+  return values.map(v=>v==='all'
+    ? `<option value="all" ${selected==='all'?'selected':''}>${esc(allLabel)}</option>`
+    : `<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(v)}</option>`).join('');
+}
+function selectOptions(items,selected){
+  return items.map(i=>`<option value="${i.value}" ${selected===i.value?'selected':''}>${esc(i.label)}</option>`).join('');
+}
+function stat(label,value,sub,tone){
+  return `<div class="stat stat-${tone}"><div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(String(value))}</div><div class="stat-sub">${esc(sub)}</div></div>`;
+}
+function tag(v){ return `<span class="tag">${esc(v)}</span>`; }
+function emptyState(title,desc,actions){
+  return `<div class="empty"><strong>${esc(title)}</strong><p>${esc(desc)}</p>${actions||''}</div>`;
+}
+
+function render(resetScroll=false){
+  const main = $('#main');
+  const prev = main.scrollTop;
+  main.innerHTML = viewHtml();
+  main.scrollTop = resetScroll ? 0 : prev;
+  $('#sidebar').innerHTML = sidebarHtml();
+  renderModal();
+  if (state.view==='matrix') bindHeatCells();
+}
+function viewHtml(){
+  if (state.view==='library') return renderLibrary();
+  if (state.view==='dimensions') return renderDimensions();
+  if (state.view==='matrix') return renderMatrix();
+  if (state.view==='gaps') return renderGaps();
+  if (state.view==='report') return renderReport();
+  return renderTopic();
+}
+function sidebarHtml(){
+  return `<div class="side-label">分析流程</div>
+    <nav class="steps">${STEPS.map(s=>`<button class="step ${state.view===s.id?'is-active':''}" data-action="nav" data-view="${s.id}"><span class="step-no">${s.no}</span><span class="step-text"><strong>${s.label}</strong><small>${s.desc}</small></span></button>`).join('')}</nav>
+    <div class="side-card"><div class="side-card-label">当前分析</div><div class="side-topic">${esc(state.topic)}</div><div class="side-meta"><span>${state.papers.length} 篇文献</span><span>${esc(sliceShort())}</span></div></div>
+    <div class="side-foot"><button class="side-link" data-action="info">原型说明</button><button class="side-link" data-action="reset-data">恢复示例数据</button></div>`;
+}
+
+function renderTopic(){
+  return `<div class="page">
+    <div class="hero-grid">
+      <section class="hero">
+        <div class="eyebrow">STEP 01 · 研究主题</div>
+        <h1 class="hero-title">从一个研究主题开始，<br>定位文献中的空白组合。</h1>
+        <p class="hero-desc">输入你的研究方向，工具会把文献映射到「方法 × 对象 × 场景 × 数据」四个维度，用覆盖矩阵找出尚未被研究的组合，并为每个缺口附上可复核的证据。</p>
+        <div class="topic-card">
+          <label for="topicInput">研究主题 / 研究问题</label>
+          <input id="topicInput" class="topic-input" value="${esc(state.topic)}" placeholder="例如：生成式 AI 在研究生学术写作支持中的应用">
+          <div class="topic-examples"><span>试试：</span>${EXAMPLE_TOPICS.map((t,i)=>`<button class="chip" data-action="example-topic" data-example="${i}">${esc(t)}</button>`).join('')}</div>
+          <div class="topic-actions"><button class="btn btn-primary" data-action="start-analysis">开始分析 <span>→</span></button><span class="topic-note">原型使用示例数据 · 不会上传或解析真实文件</span></div>
+        </div>
+      </section>
+      <aside class="logic-card">
+        <div class="logic-kicker">判定逻辑</div>
+        <h2>缺口不是 AI 猜的，<br>是矩阵里算出来的。</h2>
+        <div class="logic-flow">
+          <div class="dim-chips"><span>实验研究</span><span>问卷调查</span><span>访谈研究</span><span>…</span></div>
+          <div class="flow-arrow">↓</div>
+          <div class="logic-matrix"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="gap"></i><i class="on"></i><i></i><i class="gap"></i><i class="on"></i><i></i></div>
+          <div class="flow-arrow">↓</div>
+          <div class="logic-gap"><span class="gap-dot"></span>0 篇 = 候选缺口</div>
+          <div class="flow-arrow">↓</div>
+          <div class="logic-evidence">证据复核 + AI 辅助解释</div>
+        </div>
+        <div class="logic-foot">AI 只负责解释与总结，不参与缺口判定。</div>
+      </aside>
+    </div>
+    <div class="principles">
+      <div class="principle"><span class="p-ico">01</span><div><strong>规则判定</strong><p>按维度组合统计覆盖，缺口可复算。</p></div></div>
+      <div class="principle"><span class="p-ico">02</span><div><strong>证据可追溯</strong><p>每个缺口都绑定邻近证据文献。</p></div></div>
+      <div class="principle"><span class="p-ico">03</span><div><strong>AI 只做辅助</strong><p>解释、总结与选题建议，不替代判断。</p></div></div>
+    </div>
+  </div>`;
+}
+
+function filteredLibrary(){
+  const q = state.libraryQuery.toLowerCase();
+  return state.papers.filter(p=>{
+    if (state.libraryMethod!=='all' && p.method!==state.libraryMethod) return false;
+    if (state.libraryLang!=='all' && p.lang!==state.libraryLang) return false;
+    if (q && !`${p.title} ${p.authors} ${p.venue}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function renderLibrary(){
+  const rows = filteredLibrary();
+  const zh = state.papers.filter(p=>p.lang==='中文').length;
+  const en = state.papers.length - zh;
+  return `<div class="page">
+    <div class="page-head"><div><div class="eyebrow">STEP 02 · 文献导入</div><h1 class="page-title">文献库</h1><p class="page-desc">批量上传 PDF 或载入示例文献。原型阶段只读取文件名，不解析 PDF 内容；中文文献以上传为主。</p></div><div class="actions"><button class="btn btn-primary" data-action="upload">上传 PDF</button><button class="btn btn-secondary" data-action="reset-data">恢复示例文献</button></div></div>
+    <div class="stat-grid">${stat('文献总数',state.papers.length,'当前分析集合','blue')}${stat('中文文献',zh,'手动上传为主','gray')}${stat('英文文献',en,'示例数据','gray')}${stat('覆盖组合',`${coveredCount()}/${TOTAL_CELLS}`,`切片：${sliceShort()}`,'amber')}</div>
+    <div class="card table-card">
+      <div class="table-toolbar">
+        <div class="filter-row"><label class="search"><span>⌕</span><input id="librarySearch" placeholder="搜索标题、作者或期刊" value="${esc(state.libraryQuery)}"></label><select id="libraryMethod" data-change="library-method">${options(['all',...DIMENSIONS.methods],state.libraryMethod,'全部方法')}</select><select id="libraryLang" data-change="library-lang">${options(['all','中文','EN'],state.libraryLang,'全部语言')}</select></div>
+        <div class="table-count" id="libraryCount">显示 ${rows.length} / ${state.papers.length} 篇</div>
+      </div>
+      <div id="libraryTable">${libraryTableHtml(rows)}</div>
+    </div>
+  </div>`;
+}
+function libraryTableHtml(rows){
+  if (!rows.length) {
+    const empty = state.papers.length ? '没有符合条件的文献' : '文献库为空';
+    const desc = state.papers.length ? '换个关键词或放宽方法、语言筛选。' : '上传 PDF 或恢复示例文献，开始一次分析。';
+    const actions = state.papers.length
+      ? '<button class="btn btn-secondary btn-sm" data-action="reset-library-filters">清除筛选</button>'
+      : '<button class="btn btn-primary btn-sm" data-action="upload">上传 PDF</button> <button class="btn btn-secondary btn-sm" data-action="reset-data">恢复示例文献</button>';
+    return emptyState(empty,desc,actions);
+  }
+  return `<table class="table"><thead><tr><th>文献</th><th>年份</th><th>语言</th><th class="right">操作</th></tr></thead><tbody>${rows.map(p=>`
+    <tr>
+      <td><button class="paper-title" data-action="paper-preview" data-id="${p.id}">${esc(p.title)}</button><div class="paper-sub">${esc(p.authors)} · ${esc(p.venue)}</div><div class="tags">${tag(p.method)}${tag(p.object)}${tag(p.scenario)}${tag(p.dataType)}${p.source==='上传模拟'?'<span class="tag tag-upload">上传模拟</span>':''}</div></td>
+      <td class="num">${p.year}</td>
+      <td><span class="lang ${p.lang==='EN'?'lang-en':''}">${esc(p.lang)}</span></td>
+      <td class="right"><button class="link-btn" data-action="paper-preview" data-id="${p.id}">预览</button><button class="link-btn danger" data-action="paper-delete" data-id="${p.id}">删除</button></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+function updateLibraryTable(){
+  const rows = filteredLibrary();
+  const table = $('#libraryTable'); if (table) table.innerHTML = libraryTableHtml(rows);
+  const count = $('#libraryCount'); if (count) count.textContent = `显示 ${rows.length} / ${state.papers.length} 篇`;
+}
+
+function dimCard(c){
+  const values = DIMENSIONS[c.key];
+  const field = FIELD[c.key];
+  const counts = values.map(v=>state.papers.filter(p=>p[field]===v).length);
+  const max = Math.max(...counts,1);
+  return `<div class="card dim-card"><div class="dim-head"><span class="dim-badge">${c.icon}</span><div><strong>${c.label}</strong><small>${c.desc}</small></div></div>${values.map((v,i)=>`<div class="dim-row"><span>${esc(v)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(counts[i]/max*100)}%"></div></div><b>${counts[i]}</b></div>`).join('')}</div>`;
+}
+function renderDimensions(){
+  const cards = [
+    {key:'methods',label:'方法',desc:'研究设计',icon:'M'},
+    {key:'objects',label:'对象',desc:'研究对象',icon:'O'},
+    {key:'scenarios',label:'场景',desc:'写作环节',icon:'S'},
+    {key:'dataTypes',label:'数据',desc:'数据类型',icon:'D'}
+  ];
+  return `<div class="page">
+    <div class="page-head"><div><div class="eyebrow">STEP 03 · 维度标注</div><h1 class="page-title">维度标签</h1><p class="page-desc">把每篇文献映射到方法、对象、场景、数据四个维度。原型标签为 Mock；真实应用将支持自动抽取与人工校正。</p></div><div class="actions"><button class="btn btn-secondary" data-action="nav" data-view="matrix">查看矩阵 →</button></div></div>
+    <div class="dim-grid">${cards.map(dimCard).join('')}</div>
+    <div class="card note-card"><div class="note-icon">i</div><div><strong>原型说明</strong><p>标签由示例数据预设，当前不可编辑。真实应用阶段（A3）将提供自动标注规则与人工校正入口。</p></div><span class="pill pill-gray">Mock</span></div>
+    <div class="card slice-card"><div><div class="eyebrow">当前切片</div><div class="slice-title">${esc(sliceShort())}</div><p>矩阵与缺口列表都基于当前切片计算；可在覆盖矩阵页更换场景与数据。</p></div><div class="slice-stat"><strong>${coveredCount()}<span>/${TOTAL_CELLS}</span></strong><small>组合已覆盖</small></div></div>
+  </div>`;
+}
+
+function heatmapHtml(slice){
+  const counts = {};
+  slice.forEach(p=>{ const k=p.method+'|'+p.object; counts[k]=(counts[k]||0)+1; });
+  const cols = `130px repeat(${DIMENSIONS.objects.length}, minmax(120px,1fr))`;
+  return `<div class="heat-scroll"><div class="heat-grid" style="grid-template-columns:${cols}">
+    <div class="heat-corner"><span>方法 ↓</span><span>对象 →</span></div>
+    ${DIMENSIONS.objects.map(o=>`<div class="heat-col-head"><strong>${esc(o)}</strong><small>${slice.filter(p=>p.object===o).length} 篇</small></div>`).join('')}
+    ${DIMENSIONS.methods.map(m=>`<div class="heat-row-head"><strong>${esc(m)}</strong><small>${slice.filter(p=>p.method===m).length} 篇</small></div>${DIMENSIONS.objects.map(o=>{ const c=counts[m+'|'+o]||0; const cls=c===0?'is-gap':`is-covered ${heatClass(c)}`; return `<button class="heat-cell ${cls}" data-action="matrix-cell" data-method="${esc(m)}" data-object="${esc(o)}" data-count="${c}" aria-label="${esc(m)} × ${esc(o)}：${c===0?'缺口':c+' 篇'}"><span class="heat-value">${c===0?'缺口':c}</span><span class="heat-unit">${c===0?'0 篇':'篇'}</span></button>`; }).join('')}`).join('')}
+  </div></div>`;
+}
+function heatTableHtml(slice){
+  const counts = {};
+  slice.forEach(p=>{ const k=p.method+'|'+p.object; counts[k]=(counts[k]||0)+1; });
+  return `<table class="heat-table"><caption>矩阵数据表（与热力图同源）</caption><thead><tr><th>方法 / 对象</th>${DIMENSIONS.objects.map(o=>`<th>${esc(o)}</th>`).join('')}</tr></thead><tbody>${DIMENSIONS.methods.map(m=>`<tr><th>${esc(m)}</th>${DIMENSIONS.objects.map(o=>{ const c=counts[m+'|'+o]||0; return `<td class="${c===0?'zero':''}">${c===0?'0（缺口）':c}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function heatLegend(){
+  return `<div class="heat-legend"><span>文献数</span><span class="legend-scale"><i class="legend-swatch legend-gap"></i>缺口</span><span class="legend-scale"><i class="legend-swatch legend-1"></i>1</span><span class="legend-scale"><i class="legend-swatch legend-2"></i>2</span><span class="legend-scale"><i class="legend-swatch legend-3"></i>3</span><span class="legend-scale"><i class="legend-swatch legend-4"></i>4+</span><span class="legend-note">单元格数字为文献篇数；0 篇标注为「缺口」。</span></div>`;
+}
+function renderMatrix(){
+  const slice = getSlice();
+  const gaps = getGaps();
+  const covered = TOTAL_CELLS - gaps.length;
+  const high = gaps.filter(g=>g.confidence==='高').length;
+  return `<div class="page">
+    <div class="page-head"><div><div class="eyebrow">STEP 04 · 覆盖矩阵</div><h1 class="page-title">覆盖空缺矩阵</h1><p class="page-desc">行是方法，列是对象。当前切片内 0 篇文献的单元格即候选缺口；点击单元格可查看证据。</p></div><div class="actions"><button class="btn btn-secondary" data-action="nav" data-view="gaps">查看缺口列表 →</button></div></div>
+    <div class="filter-row matrix-filters"><label>场景 <select data-change="scenario">${options(['all',...DIMENSIONS.scenarios],state.scenario,'全部场景')}</select></label><label>数据 <select data-change="data-type">${options(['all',...DIMENSIONS.dataTypes],state.dataType,'全部数据')}</select></label><span class="filter-note">切片：${esc(sliceShort())} · ${slice.length} 篇文献</span></div>
+    ${slice.length===0?`<div class="alert">当前切片没有文献，${TOTAL_CELLS} 个组合全部为空缺。请更换场景/数据，或先导入文献。</div>`:''}
+    <div class="stat-grid">${stat('切片文献',slice.length,'当前筛选','blue')}${stat('覆盖组合',`${covered}/${TOTAL_CELLS}`,'已有文献','gray')}${stat('空缺组合',gaps.length,'候选缺口','amber')}${stat('高置信缺口',high,'Mock 置信规则','green')}</div>
+    <div class="card heat-card">
+      <div class="heat-head"><div><h2>方法 × 对象</h2><p>颜色越深表示该组合的文献越多；浅色「缺口」表示当前切片内没有文献。</p></div></div>
+      <div id="heatChart">${heatmapHtml(slice)}</div>
+      <div id="heatTooltip" class="heat-tooltip" role="status"><span class="tt-value"></span><span class="tt-label"></span><span class="tt-hint"></span></div>
+      ${heatLegend()}
+      <details class="heat-details"><summary>查看数据表</summary>${heatTableHtml(slice)}</details>
+    </div>
+    <div class="card how-card"><div class="how-item"><span>01</span><div><strong>看行与列</strong><p>行代表研究方法，列代表研究对象；行列交叉处就是维度组合。</p></div></div><div class="how-item"><span>02</span><div><strong>找 0 篇</strong><p>「缺口」单元格表示当前切片内没有任何文献覆盖该组合。</p></div></div><div class="how-item"><span>03</span><div><strong>点开复核</strong><p>点击缺口查看邻近证据；点击有文献的格子查看对应文献。</p></div></div></div>
+  </div>`;
+}
+function bindHeatCells(){
+  const tip = $('#heatTooltip');
+  if (!tip) return;
+  const hide = ()=>tip.classList.remove('show');
+  $$('.heat-cell').forEach(cell=>{
+    const show = ()=>{
+      const count = Number(cell.dataset.count);
+      tip.querySelector('.tt-value').textContent = count===0?'缺口':`${count} 篇`;
+      tip.querySelector('.tt-label').textContent = `${cell.dataset.method} × ${cell.dataset.object}`;
+      tip.querySelector('.tt-hint').textContent = count===0?'点击查看缺口详情':'点击查看覆盖文献';
+      const r = cell.getBoundingClientRect();
+      tip.style.left = `${Math.min(window.innerWidth-220,Math.max(12,r.left+r.width/2-100))}px`;
+      tip.style.top = `${Math.min(window.innerHeight-100,r.bottom+8)}px`;
+      tip.classList.add('show');
+    };
+    cell.addEventListener('mouseenter',show);
+    cell.addEventListener('focus',show);
+    cell.addEventListener('mouseleave',hide);
+    cell.addEventListener('blur',hide);
+  });
+}
+function hideHeatTip(){ const tip = $('#heatTooltip'); if (tip) tip.classList.remove('show'); }
+
+function gapCard(g){
+  return `<article class="gap-card" data-action="gap-detail" data-gap="${esc(g.id)}" tabindex="0" role="button"><div class="gap-card-top"><span class="gap-combo">${esc(g.method)} <i>×</i> ${esc(g.object)}</span><span class="conf ${confClass(g.confidence)}"><i></i>${g.confidence}</span></div><div class="gap-context">${esc(g.scenario==='all'?'全部场景':g.scenario)} · ${esc(g.dataType==='all'?'全部数据':g.dataType)}</div><div class="gap-stats"><span><strong>0</strong> 篇该组合</span><span><strong>${g.rowCount}</strong> 篇同方法</span><span><strong>${g.colCount}</strong> 篇同对象</span><span><strong>${g.adjacent.length}</strong> 篇邻近证据</span></div><div class="gap-foot"><span class="gap-hint">点击查看证据与 AI 解读</span><span class="gap-link">查看详情 →</span></div></article>`;
+}
+function gapResultsHtml(filtered,all){
+  if (!all.length) return emptyState('当前切片没有候选缺口','所有方法 × 对象组合都有文献覆盖。可以更换切片，或导入更多文献后再看。','<button class="btn btn-secondary btn-sm" data-action="nav" data-view="matrix">更换切片</button>');
+  if (!filtered.length) return emptyState('没有符合筛选的缺口','试试放宽方法、对象或置信度筛选。','<button class="btn btn-secondary btn-sm" data-action="reset-gap-filters">重置筛选</button>');
+  const groups = DIMENSIONS.methods.map(m=>({method:m,gaps:filtered.filter(g=>g.method===m)})).filter(g=>g.gaps.length);
+  return `<div class="gap-count">显示 ${filtered.length} / ${all.length} 个缺口</div>${groups.map(g=>`<section class="gap-group"><div class="gap-group-head"><h2>${esc(g.method)}</h2><span>${g.gaps.length} 个缺口</span></div><div class="gap-cards">${g.gaps.map(gapCard).join('')}</div></section>`).join('')}`;
+}
+function renderGaps(){
+  const all = getGaps();
+  const filtered = filteredGaps();
+  const high = all.filter(g=>g.confidence==='高').length;
+  const med = all.filter(g=>g.confidence==='中').length;
+  const low = all.filter(g=>g.confidence==='低').length;
+  return `<div class="page">
+    <div class="page-head"><div><div class="eyebrow">STEP 05 · 候选缺口</div><h1 class="page-title">候选研究缺口</h1><p class="page-desc">按覆盖空缺矩阵识别。每个缺口都附邻近证据文献，供你复核；AI 只负责解释，不参与判定。</p></div><div class="actions"><button class="btn btn-secondary" data-action="nav" data-view="matrix">回到矩阵</button><button class="btn btn-primary" data-action="nav" data-view="report">生成报告 →</button></div></div>
+    <div class="card gap-summary"><div class="gap-summary-main"><strong>${all.length}</strong><span>个候选缺口</span><small>${esc(sliceShort())} · ${getSlice().length} 篇文献</small></div><div class="gap-summary-breakdown"><span class="conf conf-high"><i></i>高 ${high}</span><span class="conf conf-mid"><i></i>中 ${med}</span><span class="conf conf-low"><i></i>低 ${low}</span></div></div>
+    ${getSlice().length===0?`<div class="alert">当前切片没有文献，${TOTAL_CELLS} 个组合全部为空缺。建议先更换切片或导入文献。</div>`:''}
+    <div class="card gap-filter-card"><div class="filter-row"><label class="search"><span>⌕</span><input id="gapSearch" placeholder="搜索方法、对象或场景" value="${esc(state.gapFilters.query)}"></label><select data-change="gap-method">${options(['all',...DIMENSIONS.methods],state.gapFilters.method,'全部方法')}</select><select data-change="gap-object">${options(['all',...DIMENSIONS.objects],state.gapFilters.object,'全部对象')}</select><select data-change="gap-confidence">${options(['all','高','中','低'],state.gapFilters.confidence,'全部置信度')}</select><select data-change="gap-sort">${selectOptions([{value:'confidence',label:'置信度优先'},{value:'scarcity',label:'邻近证据少优先'},{value:'method',label:'按方法排序'}],state.gapSort)}</select><span class="optional-tag">F8 / A9 可选增强</span></div></div>
+    <div id="gapResults">${gapResultsHtml(filtered,all)}</div>
+  </div>`;
+}
+function updateGapResults(){
+  const all = getGaps();
+  const filtered = filteredGaps();
+  const el = $('#gapResults'); if (el) el.innerHTML = gapResultsHtml(filtered,all);
+}
+
+function aiText(g){
+  const slice = getSlice();
+  const coveredObjects = [...new Set(slice.filter(p=>p.method===g.method).map(p=>p.object))];
+  const coveredMethods = [...new Set(slice.filter(p=>p.object===g.object).map(p=>p.method))];
+  const sc = g.scenario==='all'?'全部场景':g.scenario;
+  const dt = g.dataType==='all'?'全部数据':g.dataType;
+  return `在「${sc}」场景、以「${dt}」为数据来源的文献中，「${g.method}」方法目前覆盖了${coveredObjects.length?coveredObjects.join('、'):'尚无对象'}；「${g.object}」群体则主要由${coveredMethods.length?coveredMethods.join('、'):'尚无方法'}研究。两者的交叉组合尚未出现，可能意味着该群体在这一写作环节的支持需求、行为特征或干预方式仍缺少实证检验。`;
+}
+function aiQuestions(g){
+  const slice = getSlice();
+  const sc = g.scenario==='all'?'研究场景':g.scenario;
+  const dt = g.dataType==='all'?'相关数据':g.dataType;
+  const first = [...new Set(slice.filter(p=>p.method===g.method).map(p=>p.object))][0];
+  return [
+    `在「${g.object}」群体中，「${g.method}」如何影响「${sc}」环节的${dt}表现？`,
+    first ? `与已覆盖的「${first}」相比，「${g.object}」在「${sc}」中的需求与行为有哪些差异？` : `「${g.object}」在「${sc}」中的需求与行为有哪些独特性？`
+  ];
+}
+
+function renderReport(){
+  const slice = getSlice();
+  const gaps = getGaps();
+  const top = sortGaps(gaps).slice(0,3);
+  const date = new Date().toLocaleDateString('zh-CN');
+  return `<div class="page">
+    <div class="page-head"><div><div class="eyebrow">STEP 06 · 选题报告</div><h1 class="page-title">选题报告</h1><p class="page-desc">汇总研究问题、候选缺口与证据。报告预览为可选增强（F10）；导出为 Markdown / PDF。</p></div><div class="actions report-actions"><button class="btn btn-primary" data-action="export-md">导出 Markdown</button><button class="btn btn-secondary" data-action="print-report">打印 / 导出 PDF</button></div></div>
+    <article class="report-sheet" id="reportSheet">
+      <div class="report-top"><div class="report-kicker">RESEARCH GAP REPORT · 原型示例</div><h1 class="report-title">${esc(state.topic)}</h1><div class="report-meta">基于 ${state.papers.length} 篇示例文献 · 切片：${esc(sliceShort())} · 生成于 ${date} · Mock 数据</div></div>
+      <section class="report-section"><h2>研究问题</h2><p>本报告围绕「${esc(state.topic)}」展开，基于当前文献集合识别尚未被覆盖的「方法 × 对象 × 场景 × 数据」组合，为开题选题提供可复核的线索。</p></section>
+      <section class="report-section"><h2>分析范围与方法</h2><div class="report-grid"><div><span>文献总数</span><b>${state.papers.length} 篇</b></div><div><span>当前切片</span><b>${esc(sliceShort())}</b></div><div><span>切片文献</span><b>${slice.length} 篇</b></div><div><span>覆盖组合</span><b>${coveredCount()} / ${TOTAL_CELLS}</b></div><div><span>候选缺口</span><b>${gaps.length} 个</b></div><div><span>判定方式</span><b>覆盖空缺矩阵</b></div></div><p style="margin-top:8px">缺口由规则统计识别；AI 仅辅助解释与总结，不参与判定。</p></section>
+      <section class="report-section"><h2>主要候选缺口</h2>${top.length?top.map((g,i)=>`<div class="report-gap"><div class="report-gap-head"><strong>${i+1}. ${esc(g.method)} × ${esc(g.object)}</strong><span class="conf ${confClass(g.confidence)}"><i></i>${g.confidence}</span></div><div class="report-gap-meta">${esc(sliceShort())} · 该组合 0 篇 · 同方法 ${g.rowCount} 篇 · 同对象 ${g.colCount} 篇</div><p>邻近证据：${g.adjacent.slice(0,2).map(p=>esc(p.title)).join('；')||'暂无'}</p></div>`).join(''):'<p>当前切片没有候选缺口。</p>'}</section>
+      <section class="report-section"><h2>建议方向</h2>${top.length?`<ul class="report-bullets">${top.map(g=>`<li>${esc(aiQuestions(g)[0])}</li>`).join('')}</ul>`:'<p>暂无建议方向。</p>'}</section>
+      <section class="report-section"><h2>证据与局限</h2><p>本报告的证据为缺口所在维度组合的邻近文献，用于界定空缺边界，而非直接证明缺口价值。示例数据未经真实 PDF 解析与 LLM 调用，结论需在真实研究中进一步核验。</p></section>
+      <div class="report-foot"><span>文献缺口挖掘助手 · 原型 v0.1</span><span>Mock 数据 · 非真实研究报告</span></div>
+    </article>
+  </div>`;
+}
+
+function modalShell(eyebrow,title,sub,body,foot){
+  return `<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">${eyebrow}</div><h2 class="modal-title" id="modalTitle">${title}</h2><div class="modal-sub">${sub}</div></div><button class="icon-btn" data-action="close-modal" aria-label="关闭"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div><div class="modal-body">${body}</div><div class="modal-foot">${foot||'<button class="btn btn-secondary" data-action="close-modal">关闭</button>'}</div></div></div>`;
+}
+function evidenceHtml(g){
+  const items = g.adjacent.slice(0,4).map(p=>`<div class="evidence-item"><div class="evidence-head"><strong>${esc(p.title)}</strong><span class="reason">${p.method===g.method?'同方法':'同对象'}</span></div><div class="evidence-meta">${esc(p.authors)} · ${esc(p.venue)} · ${p.year}</div><p>${esc(truncate(p.abstract,90))}</p></div>`).join('');
+  return `<div class="evidence-list">${items||'<div class="empty-inline">该切片内没有邻近文献。</div>'}</div>${g.adjacent.length>4?`<div class="evidence-more">还有 ${g.adjacent.length-4} 篇邻近文献</div>`:''}`;
+}
+function gapModalHtml(id){
+  const g = getGaps().find(x=>x.id===id);
+  if (!g) return '';
+  const sub = `${g.scenario==='all'?'全部场景':g.scenario} · ${g.dataType==='all'?'全部数据':g.dataType} · 该组合 0 篇文献`;
+  const body = `<div class="stat-grid">${stat('该组合文献',0,'','amber')}${stat('同方法覆盖',g.rowCount,'','blue')}${stat('同对象覆盖',g.colCount,'','gray')}${stat('邻近证据',g.adjacent.length,'','green')}</div>
+    <div class="section-title">为什么判定为缺口</div>
+    <p class="modal-note">在「${esc(sliceShort())}」切片中，「${esc(g.method)} × ${esc(g.object)}」交叉单元格为 0 篇；同方法其他对象有 ${g.rowCount} 篇，同对象其他方法有 ${g.colCount} 篇。缺口由规则统计得出，不由 AI 判定。</p>
+    <div class="section-title">邻近证据文献 <span class="muted-small">用于界定空缺边界</span></div>
+    ${evidenceHtml(g)}
+    <div class="ai-card"><div class="ai-head"><span class="ai-icon">✦</span><strong>AI 辅助解读</strong><span class="pill pill-gray">Mock</span></div><p>${esc(aiText(g))}</p><div class="ai-questions"><strong>可探索的研究问题</strong><ul>${aiQuestions(g).map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div><div class="ai-note">原型固定模板文案，非真实 LLM 调用；AI 不参与缺口判定。</div></div>`;
+  return modalShell('候选缺口详情',`${esc(g.method)} × ${esc(g.object)}`,esc(sub),body);
+}
+function paperModalHtml(id){
+  const p = state.papers.find(x=>x.id===id);
+  if (!p) return '';
+  const body = `<div class="tags">${tag(p.method)}${tag(p.object)}${tag(p.scenario)}${tag(p.dataType)}<span class="tag">${p.year}</span></div><div class="section-title">摘要与证据片段</div><p class="paper-abstract">${esc(p.abstract)}</p><div class="note-inline">示例数据，仅用于原型演示；非真实文献。</div>`;
+  return modalShell('文献预览',esc(p.title),`${esc(p.authors)} · ${esc(p.venue)} · ${p.year} · ${esc(p.lang)}`,body);
+}
+function cellModalHtml(method,object){
+  const papers = getCellPapers(method,object);
+  if (!papers.length) return '';
+  const body = `<div class="section-title">该组合的文献（${papers.length} 篇）</div><div class="paper-list">${papers.map(p=>`<div class="paper-row"><div><strong>${esc(p.title)}</strong><small>${esc(p.authors)} · ${esc(p.venue)} · ${p.year}</small></div><button class="link-btn" data-action="paper-preview" data-id="${p.id}">查看</button></div>`).join('')}</div>`;
+  return modalShell('覆盖组合详情',`${esc(method)} × ${esc(object)}`,`${papers.length} 篇文献 · ${esc(sliceShort())}`,body);
+}
+function infoModalHtml(){
+  const body = `<ul class="info-list"><li><strong>静态单文件原型：</strong>所有文献、矩阵、缺口与 AI 文案均为示例数据。</li><li><strong>无真实请求：</strong>不发起网络请求、不解析 PDF 内容、不调用真实 LLM。</li><li><strong>阶段边界：</strong>英文在线检索（F12）仅在真实应用阶段实现，原型只演示 PDF 上传路径。</li><li><strong>可选增强：</strong>F8 缺口筛选、F10 报告预览、AC01 主题编辑、A9 缺口排序；原型已包含，便于演示。</li><li><strong>怎么用：</strong>从研究主题开始；在文献库上传或删除示例文献；在矩阵点击缺口；在缺口详情查看邻近证据；在报告页导出 Markdown 或打印 PDF。</li></ul>`;
+  const foot = '<button class="btn btn-secondary" data-action="close-modal">关闭</button><button class="btn btn-primary" data-action="reset-data">恢复示例数据</button>';
+  return modalShell('原型说明','关于这份原型','Mock 数据 · 无真实网络请求',body,foot);
+}
+function renderModal(){
+  const root = $('#modalRoot');
+  if (!state.modal) { root.innerHTML=''; document.body.classList.remove('modal-open'); return; }
+  let html = '';
+  if (state.modal.type==='gap') html = gapModalHtml(state.modal.id);
+  else if (state.modal.type==='paper') html = paperModalHtml(state.modal.id);
+  else if (state.modal.type==='cell') html = cellModalHtml(state.modal.method,state.modal.object);
+  else if (state.modal.type==='info') html = infoModalHtml();
+  if (!html) { state.modal=null; root.innerHTML=''; document.body.classList.remove('modal-open'); return; }
+  root.innerHTML = html;
+  document.body.classList.add('modal-open');
+  const closeBtn = root.querySelector('.icon-btn'); if (closeBtn) closeBtn.focus();
+}
+function closeModal(){ state.modal=null; renderModal(); }
+
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('show'),3200);
+}
+function resetData(){
+  state.papers = SAMPLE_PAPERS.map(p=>({...p}));
+  state.topic = DEFAULT_TOPIC;
+  state.scenario = '论文写作';
+  state.dataType = '论文文本';
+  state.libraryQuery = '';
+  state.libraryMethod = 'all';
+  state.libraryLang = 'all';
+  state.gapFilters = {method:'all',object:'all',confidence:'all',query:''};
+  state.gapSort = 'confidence';
+  state.view = 'library';
+  state.modal = null;
+  render(true);
+  toast('已恢复示例数据');
+}
+function exportMarkdown(){
+  const gaps = sortGaps(getGaps()).slice(0,3);
+  const slice = getSlice();
+  const lines = [
+    `# 选题报告：${state.topic}`,'',
+    `> 生成时间：${new Date().toLocaleString('zh-CN')} · 基于 ${state.papers.length} 篇示例文献 · 原型 Mock 数据`,'',
+    '## 研究问题',state.topic,'',
+    '## 分析范围与方法',
+    `- 当前切片：${sliceShort()}（${slice.length} 篇文献）`,
+    `- 文献总数：${state.papers.length} 篇`,
+    `- 维度：方法 × 对象 × 场景 × 数据`,
+    `- 判定：覆盖空缺矩阵；AI 仅辅助解释，不参与判定`,'',
+    '## 主要候选缺口'
+  ];
+  if (!gaps.length) lines.push('当前切片没有候选缺口。','');
+  gaps.forEach((g,i)=>{
+    lines.push(`### ${i+1}. ${g.method} × ${g.object}`,
+      `- 该组合文献：0 篇`,
+      `- 同方法覆盖：${g.rowCount} 篇；同对象覆盖：${g.colCount} 篇`,
+      `- 置信度：${g.confidence}`,
+      `- 邻近证据：${g.adjacent.slice(0,2).map(p=>p.title).join('；')||'暂无'}`,'');
+  });
+  lines.push('## 建议方向');
+  if (gaps.length) gaps.forEach(g=>lines.push(`- ${aiQuestions(g)[0]}`));
+  else lines.push('- 当前切片暂无建议方向。');
+  lines.push('','## 局限','本报告基于示例数据与 Mock 分析，未做真实 PDF 解析与 LLM 调用；证据为相邻组合文献，需在真实研究中进一步核验。','','---','由 文献缺口挖掘助手 · 原型 v0.1 生成');
+  const blob = new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `选题报告_${state.topic.replace(/[\\/:*?"<>|]/g,'_').slice(0,30)}.md`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('已导出 Markdown（示例数据）');
+}
+const UPLOAD_COMBOS = [
+  {method:'实验研究',object:'博士研究生',scenario:'论文写作',dataType:'论文文本'},
+  {method:'问卷调查',object:'导师',scenario:'修改润色',dataType:'问卷数据'},
+  {method:'访谈研究',object:'学术写作课程',scenario:'文献综述',dataType:'访谈文本'},
+  {method:'案例研究',object:'硕士研究生',scenario:'选题构思',dataType:'学习日志'},
+  {method:'文本分析',object:'博士研究生',scenario:'答辩准备',dataType:'平台日志'}
+];
+function makeMockPaper(fileName,index){
+  const base = String(fileName).replace(/\.pdf$/i,'').trim()||'未命名文献';
+  const combo = UPLOAD_COMBOS[index%UPLOAD_COMBOS.length];
+  return {id:nextId++,title:`${base}（上传模拟）`,authors:'上传模拟作者',venue:'用户上传 · 未解析',year:2025,lang:/[一-龥]/.test(base)?'中文':'EN',...combo,abstract:'原型模拟条目：仅读取文件名，未读取或解析 PDF 内容。维度标签为示例分配，用于演示导入后的矩阵变化。',source:'上传模拟'};
+}
+function handleFiles(e){
+  const files = Array.from(e.target.files||[]);
+  if (!files.length) return;
+  const additions = files.map((f,i)=>makeMockPaper(f.name,i));
+  state.papers.push(...additions);
+  e.target.value = '';
+  state.view = 'library'; state.modal = null;
+  render(true);
+  toast(`原型模拟：已添加 ${additions.length} 篇文献（未解析 PDF 内容）`);
+}
+
+function handleClick(e){
+  if (e.target.classList.contains('modal-backdrop')) { closeModal(); return; }
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+  if (action==='nav') { state.view = el.dataset.view; state.modal = null; render(true); return; }
+  if (action==='edit-topic') { state.view='topic'; state.modal=null; render(true); setTimeout(()=>{const i=$('#topicInput'); if(i){i.focus(); i.select();}},50); return; }
+  if (action==='start-analysis') {
+    const val = ($('#topicInput')?.value||'').trim();
+    if (!val) { toast('请先输入研究主题'); $('#topicInput')?.focus(); return; }
+    state.topic = val; state.view='library'; render(true); toast(`已开始分析：${val.slice(0,30)}`); return;
+  }
+  if (action==='example-topic') { const t=EXAMPLE_TOPICS[Number(el.dataset.example)]; const i=$('#topicInput'); if(i){i.value=t; i.focus();} return; }
+  if (action==='upload') { $('#pdfInput').click(); return; }
+  if (action==='reset-data') { resetData(); return; }
+  if (action==='reset-library-filters') { state.libraryQuery=''; state.libraryMethod='all'; state.libraryLang='all'; render(false); return; }
+  if (action==='reset-gap-filters') { state.gapFilters={method:'all',object:'all',confidence:'all',query:''}; state.gapSort='confidence'; render(false); return; }
+  if (action==='paper-preview') { const p=state.papers.find(x=>String(x.id)===el.dataset.id); if(p){ state.modal={type:'paper',id:p.id}; renderModal(); } return; }
+  if (action==='paper-delete') { const id=Number(el.dataset.id); const p=state.papers.find(x=>x.id===id); state.papers=state.papers.filter(x=>x.id!==id); state.modal=null; render(false); toast(`已删除${p?`《${p.title.slice(0,20)}》`:''}，矩阵与缺口已更新`); return; }
+  if (action==='matrix-cell') { const m=el.dataset.method,o=el.dataset.object; const papers=getCellPapers(m,o); if(papers.length===0){ const g=getGaps().find(x=>x.method===m&&x.object===o); if(g){ state.modal={type:'gap',id:g.id}; renderModal(); } } else { state.modal={type:'cell',method:m,object:o}; renderModal(); } return; }
+  if (action==='gap-detail') { const g=getGaps().find(x=>x.id===el.dataset.gap); if(g){ state.modal={type:'gap',id:g.id}; renderModal(); } return; }
+  if (action==='close-modal') { closeModal(); return; }
+  if (action==='info') { state.modal={type:'info'}; renderModal(); return; }
+  if (action==='export-md') { exportMarkdown(); return; }
+  if (action==='print-report') { window.print(); return; }
+}
+function handleChange(e){
+  const el = e.target.closest('[data-change]'); if (!el) return;
+  const kind = el.dataset.change;
+  if (kind==='library-method') { state.libraryMethod=el.value; updateLibraryTable(); return; }
+  if (kind==='library-lang') { state.libraryLang=el.value; updateLibraryTable(); return; }
+  if (kind==='scenario') { state.scenario=el.value; render(false); return; }
+  if (kind==='data-type') { state.dataType=el.value; render(false); return; }
+  if (kind==='gap-method') { state.gapFilters.method=el.value; updateGapResults(); return; }
+  if (kind==='gap-object') { state.gapFilters.object=el.value; updateGapResults(); return; }
+  if (kind==='gap-confidence') { state.gapFilters.confidence=el.value; updateGapResults(); return; }
+  if (kind==='gap-sort') { state.gapSort=el.value; updateGapResults(); return; }
+}
+function handleInput(e){
+  if (e.target.id==='librarySearch') { state.libraryQuery=e.target.value; updateLibraryTable(); }
+  else if (e.target.id==='gapSearch') { state.gapFilters.query=e.target.value; updateGapResults(); }
+}
+function handleKeydown(e){
+  if (e.key==='Escape' && state.modal) { closeModal(); return; }
+  if (e.key==='Enter' && e.target.id==='topicInput') { e.preventDefault(); document.querySelector('[data-action="start-analysis"]')?.click(); return; }
+  if ((e.key==='Enter'||e.key===' ') && e.target.matches('.gap-card')) { e.preventDefault(); e.target.click(); }
+}
+document.addEventListener('click',handleClick);
+document.addEventListener('change',handleChange);
+document.addEventListener('input',handleInput);
+document.addEventListener('keydown',handleKeydown);
+document.addEventListener('scroll',hideHeatTip,true);
+$('#pdfInput').addEventListener('change',handleFiles);
+render(true);
+</script>
+</body>
+</html>
